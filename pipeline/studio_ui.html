@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>videoMaker Studio</title>
+<style>
+:root{
+  --bg:#0b0e13; --bg2:#0f131a; --panel:#141a23; --panel-2:#1a212c; --panel-3:#202938;
+  --line:#222c39; --line-2:#2d3a4b;
+  --text:#e9edf3; --muted:#8b97a8; --faint:#5c6a7c;
+  --gold:#e8b25a; --gold-2:#f3c474; --gold-d:#b8852f;
+  --ok:#48c08d; --warn:#e8b25a; --err:#e26666; --blue:#5aa7ff; --purple:#a98bf5;
+  --r:12px; --r-sm:8px;
+  --font:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2a3546;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:#38475d}
+::-webkit-scrollbar-track{background:transparent}
+svg{display:block;flex:none}
+[hidden]{display:none !important}
+
+/* ================= file:// gate ================= */
+#fileGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px}
+.gate-card{max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px 38px}
+.gate-card .logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;margin-bottom:6px}
+.gate-card .logo b i{font-style:normal;color:var(--gold)}
+.gate-card p{color:var(--muted);margin:8px 0 18px}
+.gate-step{display:flex;gap:12px;margin:14px 0}
+.gate-step .n{width:26px;height:26px;flex:none;border-radius:50%;background:#223042;color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.gate-step code{background:#0f141c;border:1px solid var(--line);padding:2px 8px;border-radius:6px;color:#cfd8e4;font-family:Consolas,monospace;font-size:12.5px}
+.gate-card .btn{margin-top:14px}
+
+/* ================= shell ================= */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{height:54px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:700;letter-spacing:.3px;white-space:nowrap;padding-right:6px}
+.brand b i{font-style:normal;color:var(--gold)}
+.brand small{font-size:11px;color:var(--faint);font-weight:400;letter-spacing:1px;margin-left:2px}
+.proj-wrap{display:flex;align-items:center;gap:6px}
+select,input[type=text],input[type=number],input[type=password],textarea{
+  background:var(--panel-2);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:6px 10px;outline:none;font:inherit;transition:border-color .15s
+}
+select:hover,input:hover,textarea:hover{border-color:#3a4a60}
+select:focus,input:focus,textarea:focus{border-color:var(--gold)}
+select{padding-right:26px;cursor:pointer}
+.topbar select{max-width:250px;height:32px}
+.grow{flex:1}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-sm);
+  border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);white-space:nowrap;font-size:13px;transition:.15s
+}
+.btn:hover{border-color:#485a73;background:var(--panel-3)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(180deg,#f0bd6a,#d99c3f);border-color:#c8933d;color:#1d1408;font-weight:700}
+.btn.primary:hover{filter:brightness(1.06);background:linear-gradient(180deg,#f0bd6a,#d99c3f)}
+.btn.ok{border-color:#2c6b51;color:var(--ok)}
+.btn.ok:hover{background:#16312680}
+.btn.danger{border-color:#6e3232;color:var(--err)}
+.btn.danger:hover{background:#331a1a80}
+.btn.ghost{background:transparent}
+.btn.sm{height:26px;padding:0 9px;font-size:12px;border-radius:7px}
+.btn.xs{height:22px;padding:0 7px;font-size:11.5px;border-radius:6px}
+.iconbtn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted)}
+.iconbtn:hover{background:var(--panel-2);color:var(--text)}
+.status-pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#5a6676;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 7px #48c08daa}
+.dot.off{background:var(--err)}
+.dot.warn{background:var(--warn)}
+
+/* ================= subbar ================= */
+.subbar{flex:none;display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.sb-title{min-width:0;max-width:36%}
+.sb-title .t{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-chips{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:1px 8px;border-radius:6px;white-space:nowrap}
+.chip.gold{color:var(--gold);border-color:#5a4420;background:#2a2113}
+.sb-progress{flex:1;min-width:180px;max-width:460px}
+.bar{height:6px;border-radius:99px;background:#1f2835;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#cf9237,#f3c474);transition:width .4s}
+.bar-meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:5px}
+.sb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.nextstep{display:flex;align-items:center;gap:9px;padding:5px 8px 5px 12px;border:1px solid #5a4420;background:#2a2113;border-radius:10px;font-size:12.5px;color:#f0d9a8;min-width:0}
+.nextstep b{color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.nextstep .btn{height:26px;padding:0 10px;font-size:12px;flex:none}
+.take-banner{margin-top:10px;padding:7px 11px;border-radius:8px;font-size:12.5px;line-height:1.55}
+.take-banner.pending{background:#2a2113;border:1px solid #5a4420;color:#f0d9a8}
+.take-banner.err{background:#331a1a;border:1px solid #6e3232;color:#f0a0a0}
+.help-h{font-size:13px;font-weight:700;color:var(--gold);margin:14px 0 6px}
+.help-p{font-size:13px;color:#c9d1dd;line-height:1.75}
+.help-p code{background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:0 5px;color:#e8d6b0;font-family:inherit}
+.term-row{display:grid;grid-template-columns:152px 1fr;gap:6px 10px;font-size:12.5px;color:#c9d1dd;line-height:1.65}
+.term-row b{color:var(--text);font-weight:600}
+
+/* ================= layout ================= */
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:236px minmax(0,1fr) 372px;gap:12px;padding:12px 16px 14px}
+.col{min-height:0;overflow-y:auto;overflow-x:hidden}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+
+/* ---- 左：镜头列表 ---- */
+.shots-col{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.col-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:11px 13px 9px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+.col-head b{color:var(--text);font-size:13px}
+.shot-list{flex:1;overflow-y:auto;padding:6px}
+.shot-row{width:100%;display:flex;gap:9px;align-items:center;padding:6px;border-radius:9px;border:1px solid transparent;background:transparent;text-align:left;margin-bottom:2px;position:relative}
+.shot-row:hover{background:var(--panel-2)}
+.shot-row.sel{background:#1c2534;border-color:#3a4c66}
+.shot-row.sel::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--gold)}
+.shot-thumb{width:44px;height:64px;flex:none;border-radius:6px;object-fit:cover;background:#0a0d12;border:1px solid var(--line)}
+.shot-thumb.ph{display:flex;align-items:center;justify-content:center;color:#3a4658}
+.shot-info{min-width:0;flex:1}
+.shot-info .l1{display:flex;align-items:center;gap:5px}
+.shot-info .sid{font-weight:700;font-size:13.5px}
+.shot-info .sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.shot-info .st{font-size:11px;margin-top:3px;display:flex;gap:5px;align-items:center;color:var(--faint)}
+.badge{display:inline-flex;align-items:center;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:5px;border:1px solid transparent;white-space:nowrap}
+.m-A{background:#1b2d47;color:#86b9ff;border-color:#2a4467}
+.m-B{background:#2a2244;color:#bda4ff;border-color:#43366d}
+.m-C{background:#1c3a2f;color:#6fdcab;border-color:#2a5946}
+.s-planned{color:#8e9aac;background:#232a35;border-color:#333d4c}
+.s-draft{color:var(--warn);background:#3a2d16;border-color:#654c22}
+.s-approved{color:var(--ok);background:#143328;border-color:#25584a}
+.s-final{color:#6fe3a8;background:#11301f;border-color:#215a3d}
+.mini-spin{width:12px;height:12px;border:2px solid #3a4658;border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;flex:none;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---- 中：镜头详情 ---- */
+.detail-col{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:2px}
+.detail-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.detail-head .sid{font-size:19px;font-weight:700;letter-spacing:.3px}
+.detail-head .acts{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+.detail-grid{display:grid;grid-template-columns:minmax(220px,282px) minmax(0,1fr);gap:16px}
+.player-box{background:#000;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;aspect-ratio:9/14;display:flex;align-items:center;justify-content:center}
+.player-box video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.player-box .ph{color:#33405260;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--faint)}
+.take-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.take-tab{display:inline-flex;align-items:center;gap:5px;height:25px;padding:0 9px;border-radius:99px;font-size:11.5px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--muted)}
+.take-tab:hover{border-color:#485a73}
+.take-tab.sel{border-color:var(--gold);color:var(--gold);background:#251d10}
+.take-tab i{width:6px;height:6px;border-radius:50%;display:inline-block;background:#5a6676}
+.take-tab i.approved{background:var(--ok)}
+.take-tab i.rejected{background:var(--err)}
+.take-tab i.pending{background:var(--warn)}
+.kv{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 12px;font-size:13px}
+.kv .k{color:var(--faint)}
+.kv .v{min-width:0;word-break:break-word}
+.kv .v.quote{color:#f0e6d2}
+.prompt-label{display:flex;align-items:center;justify-content:space-between;margin:12px 0 5px;font-size:11.5px;color:var(--faint)}
+.prompt{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.62;color:#c3ccda;white-space:pre-wrap;max-height:132px;overflow:auto}
+details summary{cursor:pointer;color:var(--faint);font-size:11.5px;margin-top:9px;user-select:none}
+details summary:hover{color:var(--muted)}
+details .prompt{margin-top:6px}
+.kf-img{height:52px;border-radius:6px;border:1px solid var(--line-2);cursor:zoom-in}
+.frames{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.frames img{width:100%;aspect-ratio:9/14;object-fit:cover;border-radius:8px;border:1px solid var(--line-2);cursor:zoom-in;background:#000;transition:.15s;display:block}
+.frames img:hover{border-color:var(--gold);transform:translateY(-1px)}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.4px;margin:14px 0 8px}
+.sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.takes{width:100%;border-collapse:collapse;font-size:12.5px}
+.takes th{text-align:left;font-weight:500;color:var(--faint);padding:5px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.takes td{padding:7px 7px;border-bottom:1px solid #1a222d;vertical-align:middle}
+.takes tr:last-child td{border-bottom:none}
+.takes tr.cur{background:#1a2331}
+.vd{font-size:11px;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.vd.pending{background:#3a2d16;color:var(--warn)}
+.vd.approved{background:#143328;color:var(--ok)}
+.vd.rejected{background:#3a1b1b;color:var(--err)}
+.tk-acts{display:flex;gap:5px}
+.empty{padding:26px 10px;text-align:center;color:var(--faint);font-size:12.5px}
+
+/* ---- 右：角色定妆 / 成片 / 封面 / 日志 ---- */
+.side-col{display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;padding-right:2px}
+.side-col > .panel{padding:13px 14px;flex:none}
+.char-list{display:flex;flex-direction:column;gap:9px}
+.char-card{display:flex;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px}
+.char-card .thumb{width:58px;height:87px;flex:none;border-radius:7px;overflow:hidden;border:1px solid var(--line-2);background:#0a0d12;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:10.5px;text-align:center;line-height:1.4;cursor:zoom-in}
+.char-card .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.char-card .thumb.miss{border-style:dashed;border-color:#654c22;color:var(--warn);cursor:default}
+.char-card .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.char-card .nm{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.char-card .role{font-size:11px;color:var(--faint)}
+.char-card .look{font-size:11.5px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.char-card .used{font-size:11px;color:var(--faint)}
+.char-card .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.upload-label.disabled{opacity:.38;pointer-events:none}
+.char-tip{margin-top:9px;font-size:11px;color:var(--faint);line-height:1.55}
+.char-link{display:inline-flex;align-items:center;gap:5px;padding:2px 7px 2px 3px;margin:0 2px;border-radius:99px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font-size:12px;cursor:pointer;vertical-align:middle}
+.char-link:hover{border-color:var(--gold)}
+.char-link img{width:18px;height:18px;border-radius:50%;object-fit:cover;display:block}
+.char-link .dotph{width:18px;height:18px;border-radius:50%;background:#2a3442;display:inline-block}
+.ph{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px}
+.ph .right{margin-left:auto;font-weight:400;font-size:11.5px;color:var(--faint);display:flex;align-items:center;gap:6px}
+.final-video{width:100%;max-height:300px;border-radius:9px;background:#000;display:block;border:1px solid var(--line-2)}
+.final-meta{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.final-acts{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.f-label{font-size:11.5px;color:var(--faint);margin-bottom:4px;display:block}
+.f-row{display:flex;gap:7px;margin-bottom:8px}
+.f-row input[type=text]{flex:1;min-width:0;height:30px;padding:4px 9px;font-size:12.5px}
+.f-row input[type=number]{width:56px;height:30px;padding:4px 6px;font-size:12.5px;text-align:center}
+.f-row select{height:30px;padding:3px 22px 3px 8px;font-size:12.5px;min-width:0}
+.cover-prev{display:flex;gap:10px;align-items:center;margin-top:8px}
+.cover-prev img{width:52px;border-radius:6px;border:1px solid var(--line-2);cursor:zoom-in}
+.cover-prev span{font-size:11.5px;color:var(--faint)}
+.log-panel{flex:none;height:200px;min-height:130px;display:flex;flex-direction:column}
+.log-box{flex:1;min-height:0;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:11.5px/1.55 Consolas,"Courier New",monospace;color:#93a5ba;white-space:pre-wrap;word-break:break-all}
+.log-ok{color:var(--ok)} .log-err{color:var(--err)}
+
+/* ================= modal ================= */
+.backdrop{position:fixed;inset:0;background:rgba(4,6,10,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:90;padding:24px}
+.modal{background:var(--panel);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 30px 80px #000c;display:flex;flex-direction:column;max-height:100%;overflow:hidden;animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.98);opacity:.6}to{transform:scale(1);opacity:1}}
+.modal.small{width:min(430px,100%)}
+.modal.editor{width:min(1060px,100%);height:100%}
+.m-head{flex:none;display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line)}
+.m-head h2{margin:0;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.m-head .sub{font-size:12px;color:var(--faint);font-weight:400;margin-left:6px}
+.m-head .x{margin-left:auto}
+.m-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 22px}
+.m-foot{flex:none;display:flex;align-items:center;gap:9px;padding:12px 20px;border-top:1px solid var(--line);background:var(--bg2)}
+.m-foot .hint{flex:1;font-size:12px;color:var(--muted)}
+.m-msg{font-size:13.5px;color:#c9d1dd;line-height:1.7;white-space:pre-wrap}
+.m-body textarea.note{width:100%;min-height:76px;margin-top:12px;resize:vertical}
+
+/* editor */
+.ed-sec{margin-bottom:22px}
+.ed-sec > h4{margin:0 0 10px;font-size:13px;color:var(--gold);display:flex;align-items:baseline;gap:10px}
+.ed-sec > h4 .hint{font-size:11.5px;color:var(--faint);font-weight:400}
+.ed-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:block;min-width:0}
+.fld > span{display:block;font-size:11.5px;color:var(--faint);margin-bottom:4px}
+.fld input[type=text],.fld input[type=password],.fld input[type=number],.fld textarea,.fld select{width:100%}
+.fld .hint{font-size:11.5px;color:var(--faint);margin-top:5px;line-height:1.6}
+.fld textarea{resize:vertical;line-height:1.55;font-size:12.5px;padding:7px 10px}
+.fld-head{display:flex !important;align-items:center;justify-content:space-between}
+.linkbtn{border:none;background:none;color:var(--gold);font-size:11.5px;padding:0}
+.linkbtn:hover{text-decoration:underline}
+.ro{padding:6px 10px;background:var(--bg2);border:1px dashed var(--line-2);border-radius:var(--r-sm);color:var(--muted);font-size:12.5px;font-family:Consolas,monospace}
+.ed-char{display:flex;gap:14px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.ed-char-img{width:74px;flex:none}
+.ed-char-img img{width:74px;height:108px;object-fit:cover;border-radius:8px;border:1px solid var(--line-2);display:block;cursor:zoom-in;background:#000}
+.ed-char-img .noph{width:74px;height:108px;border-radius:8px;border:1px dashed var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:11px;text-align:center;line-height:1.4}
+.ed-char-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ed-char-info .row{display:flex;gap:8px;align-items:center}
+.ed-char-info .row input{flex:1;max-width:220px}
+.ed-char-btns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.upload-label{position:relative;overflow:hidden;cursor:pointer}
+.upload-label input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ed-shot{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ed-shot-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ed-shot-head .sid{font-weight:700;font-size:14px}
+.ed-shot-head select{height:28px;padding:2px 24px 2px 8px;font-size:12px}
+.ed-shot .ed-grid{margin-bottom:9px}
+.ed-shot .fld{margin-bottom:9px}
+.char-checks{display:flex;gap:6px;flex-wrap:wrap}
+.ck{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line-2);background:var(--panel-2);font-size:12px;cursor:pointer;user-select:none}
+.ck input{accent-color:var(--gold);margin:0}
+.ck.on{border-color:var(--gold);color:var(--gold);background:#251d10}
+.ed-charwarn{margin-top:7px;padding:6px 10px;border-radius:8px;background:#3a2d16;border:1px solid #654c22;color:var(--warn);font-size:12px;line-height:1.5}
+.addbtn{width:100%;height:34px;border-radius:9px;border:1px dashed var(--line-2);background:transparent;color:var(--muted);font-size:12.5px}
+.addbtn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* 新建剧集向导 */
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;margin-bottom:12px}
+.seg-btn{padding:5px 16px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-size:12.5px}
+.seg-btn:hover{color:var(--text)}
+.seg-btn.on{background:var(--panel-3);color:var(--gold);font-weight:700}
+.seg-btn:disabled{opacity:.4;cursor:not-allowed}
+.wz-inherit{margin-top:8px;padding:8px 11px;border-radius:8px;background:#1a2331;border:1px solid #2b3c55;font-size:12px;color:#b9c6d8;line-height:1.8}
+.wz-ai{margin-top:10px;padding:8px 11px;border-radius:8px;background:#14231c;border:1px solid #255344;font-size:12px;color:#9ad9bd;line-height:1.6}
+.wz-ai.bad{background:#2a1c1c;border-color:#5b3030;color:#f0b0b0}
+.wz-err{margin-bottom:12px;padding:9px 12px;border-radius:8px;background:#331b1b;border:1px solid #6d3535;color:#ffb6b6;font-size:12.5px;white-space:pre-wrap}
+.wz-err pre{margin:6px 0 0;font:11.5px/1.5 Consolas,monospace;color:#d99;white-space:pre-wrap}
+.wz-run{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 8px 8px}
+.wz-run .t{font-size:16px;font-weight:700;margin-top:16px}
+.wz-run .sub{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:6px}
+.wz-timer{font:700 30px/1 Consolas,monospace;color:var(--gold);margin:18px 0 12px;letter-spacing:2px}
+.wz-log{width:100%;min-height:46px;padding:9px 12px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);font:11.5px/1.6 Consolas,monospace;color:#93a5ba;white-space:pre-wrap;word-break:break-all;text-align:left}
+.big-spin{width:38px;height:38px;border:3px solid #2a3647;border-top-color:var(--gold);border-radius:50%;animation:spin .9s linear infinite}
+
+/* 模型设置 */
+.status-pill.pillbtn{cursor:pointer;font-family:inherit;transition:border-color .15s,color .15s}
+.status-pill.pillbtn:hover{border-color:var(--gold);color:var(--text)}
+.status-pill .llm-txt{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkbtn{background:none;border:none;padding:0;color:var(--gold);font-size:12px;cursor:pointer;font-family:inherit}
+.linkbtn:hover{text-decoration:underline}
+.lm-msg{margin:0 0 10px;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.6}
+.lm-msg.ok{background:#14231c;border:1px solid #255344;color:#9ad9bd}
+.lm-msg.bad{background:#2a1c1c;border:1px solid #5b3030;color:#f0b0b0}
+.lm-msg.info{background:#1a2331;border:1px solid #2b3c55;color:#b9c6d8}
+.lm-keyrow{display:flex;gap:8px}
+.lm-keyrow input{flex:1;min-width:0}
+.lm-keyrow .btn{flex:none}
+.lm-modelrow{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.lm-adv{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg2)}
+.lm-adv summary{cursor:pointer;font-size:12px;color:var(--muted);user-select:none}
+.lm-adv .ed-grid{margin-top:10px}
+.lm-cur{margin-bottom:12px}
+
+/* ================= misc ================= */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;z-index:120;cursor:zoom-out}
+#lightbox.on{display:flex}
+#lightbox img{max-width:92vw;max-height:92vh;border-radius:10px;box-shadow:0 20px 80px #000}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:#1c2531;border:1px solid var(--line-2);color:var(--text);padding:9px 16px;border-radius:10px;opacity:0;transition:.22s;z-index:200;font-size:13px;box-shadow:0 10px 34px #000b;pointer-events:none;max-width:70vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.err{border-color:#7c3535;color:#ffb6b6}
+#toast.ok{border-color:#2d6a52;color:#9ce8c6}
+
+/* ================= responsive ================= */
+@media(max-width:1360px){
+  .status-pill .more{display:none}
+}
+@media(max-width:1280px){
+  .status-pill .llm-txt{max-width:120px}
+}
+@media(max-width:1240px){
+  .layout{grid-template-columns:204px minmax(0,1fr) 326px;gap:10px;padding:10px 12px 12px}
+  .topbar{padding:0 12px;gap:7px}
+  .topbar .brand small{display:none}
+}
+@media(max-width:1140px){
+  .topbar .btn .lbl{display:none}
+  .topbar .btn{padding:0 9px}
+  .proj-wrap select{max-width:180px}
+}
+@media(max-width:1080px){
+  #app{height:auto;overflow:visible}
+  .layout{display:flex;flex-direction:column;overflow:visible}
+  .col,.detail-col,.side-col{overflow:visible}
+  .shots-col{max-height:none;overflow:visible}
+  .shot-list{display:flex;gap:6px;overflow-x:auto;padding:8px}
+  .shot-row{width:auto;min-width:170px;flex:none;margin-bottom:0}
+  .side-col{overflow:visible}
+  .log-panel{height:220px}
+  .sb-title{max-width:none}
+  .subbar{flex-wrap:wrap;gap:10px}
+}
+@media(max-width:680px){
+  .detail-grid{grid-template-columns:1fr}
+  .player-box{max-width:260px}
+  .ed-grid{grid-template-columns:1fr}
+  .topbar select{max-width:150px}
+  .topbar .btn span.lbl{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 直接用 file:// 打开时的引导页 ============ -->
+<div id="fileGate" hidden>
+  <div class="gate-card">
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e8b25a" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10l16-5 1.5 5L5.5 15z"/><rect x="4" y="10" width="17" height="9" rx="1.5" fill="#e8b25a" stroke="none" opacity=".18"/><rect x="4" y="10" width="17" height="9" rx="1.5"/><path d="M9 10l2-4.3M14 8.7l2-4.3"/></svg>
+      <b>videoMaker <i>Studio</i></b>
+    </div>
+    <p>这是本地控制台的页面文件，需要先启动本机服务才能读取剧集数据。</p>
+    <div class="gate-step"><span class="n">1</span><div>双击 <code>F:\videoMaker\启动工作台.bat</code></div></div>
+    <div class="gate-step"><span class="n">2</span><div>或者命令行运行 <code>python F:\videoMaker\pipeline\studio_server.py</code></div></div>
+    <div class="gate-step"><span class="n">3</span><div>然后打开 <code>http://127.0.0.1:8765/</code></div></div>
+    <a class="btn primary" href="http://127.0.0.1:8765/" style="height:36px;padding:0 18px">服务已启动 → 进入工作台</a>
+  </div>
+</div>
+
+<!-- ============ 应用 ============ -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8b25a" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10l16-5 1.5 5L5.5 15z"/><rect x="4" y="10" width="17" height="9" rx="1.5" fill="#e8b25a" stroke="none" opacity=".18"/><rect x="4" y="10" width="17" height="9" rx="1.5"/><path d="M9 10l2-4.3M14 8.7l2-4.3"/></svg>
+      <b>videoMaker <i>Studio</i></b><small>本地短剧片场</small>
+    </div>
+    <div class="proj-wrap">
+      <select id="projSel" title="切换剧集"></select>
+      <button class="btn sm" id="btnNew" title="新建一个剧集">+ 新建剧集</button>
+    </div>
+    <div class="grow"></div>
+    <button class="status-pill pillbtn" id="llmPill" title="配置 / 更换大模型（自定义接口 URL、API Key、模型）" onclick="openLlmModal()"><span class="dot" id="llmDot"></span><span class="llm-txt" id="llmTxt">模型检测中…</span></button>
+    <span class="status-pill" id="serverPill" title="远端 ComfyUI 状态"><span class="dot" id="srvDot"></span><span id="srvText">检测服务器…</span><span class="more" id="srvMore"></span></span>
+    <button class="btn" id="btnHelp" title="新手怎么用：从定妆图到成片 4 步">? <span class="lbl">新手引导</span></button>
+    <button class="btn" id="btnEdit" title="编辑角色信息、定妆图与分镜"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg><span class="lbl">编辑角色 / 分镜</span></button>
+    <button class="btn" id="btnRunAll" title="按顺序生成全部未完成镜头"></button>
+    <button class="btn primary" id="btnAssemble" title="剪辑成片"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>出成片</button>
+  </header>
+
+  <div class="subbar">
+    <div class="sb-title">
+      <div class="t" id="sbTitle">—</div>
+      <div class="sb-chips" id="sbChips"></div>
+    </div>
+    <div class="sb-progress">
+      <div class="bar"><i id="sbBar" style="width:0%"></i></div>
+      <div class="bar-meta"><span id="sbProgText">—</span><span id="sbElapsed"></span></div>
+    </div>
+      <div class="nextstep" id="nextStep" style="display:none"></div>
+    <div class="sb-right" id="sbRight"></div>
+  </div>
+
+  <div class="layout">
+    <aside class="shots-col">
+      <div class="col-head"><b>镜头</b><span id="shotCount"></span></div>
+      <div class="shot-list" id="shotList"></div>
+    </aside>
+    <section class="detail-col" id="detailCol"></section>
+    <aside class="side-col">
+      <div class="panel" id="charPanel"></div>
+      <div class="panel" id="finalPanel"></div>
+      <div class="panel" id="coverPanel"></div>
+      <div class="panel log-panel" id="logPanel"></div>
+    </aside>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="lightbox" onclick="this.classList.remove('on')"><img id="lightboxImg" alt=""></div>
+<div id="toast"></div>
+
+<script>
+/* ==========================================================================
+   videoMaker Studio 前端（原生 JS，零外部依赖）
+   ========================================================================== */
+const IS_FILE = location.protocol === 'file:';
+const API = IS_FILE ? 'http://127.0.0.1:8765' : '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const murl = u => (u && API && u.startsWith('/')) ? API + u : (u || '');
+const media = u => IS_FILE ? murl(u) : u;
+
+const MODE_NAME = {A:'先出关键帧', B:'带定妆图直接演', C:'接上一镜'};
+const MODE_DESC = {
+  A:'先用 AI 生成一张首帧图（带上定妆图锁角色），再让画面动起来；多人同框或要精确构图时用，较慢。',
+  B:'把出场角色的定妆图直接交给视频模型，人物长相和衣服最稳；单人或对话首选。',
+  C:'取上一镜通过版本的最后一帧作为这一镜的起点，动作与场景自然接上；需上一镜先通过。'
+};
+const ST_NAME = {planned:'未生成', draft:'待你审片', approved:'已通过', final:'已成片'};
+const VD_NAME = {pending:'待你审', approved:'通过', rejected:'不通过'};
+const CLAUSE = '画面干净，无字幕、无任何文字、无水印。';
+const FRAME_OPTS = [[124,'5.2 秒'],[192,'8.0 秒'],[260,'10.8 秒'],[328,'13.7 秒'],[362,'15.0 秒']];
+
+const S = {
+  projects: [], p: null, ep: null, epHash: '',
+  selShot: null, selTake: null,
+  job: {running: null, latest: null}, server: null, llm: null, llmModal: null,
+  editor: null, wizard: null, _wizardTimer: null, _lastJobDone: null,
+};
+
+/* ---------------- 基础 UI ---------------- */
+function toast(msg, kind){
+  const t = $('#toast'); t.textContent = msg; t.className = 'on ' + (kind || '');
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 2800);
+}
+function lightbox(src){ $('#lightboxImg').src = src; $('#lightbox').classList.add('on'); }
+async function jget(path){
+  const r = await fetch(API + path);
+  const j = await r.json().catch(() => ({error: '返回非 JSON'}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+async function jpost(path, body){
+  const r = await fetch(API + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error: '返回非 JSON'}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+function jobRunning(){ return !!(S.job.running && S.job.running.running); }
+function curJob(){ return S.job.running || S.job.latest || null; }
+function runningShotId(){
+  const j = S.job.running; if (!j || j.kind !== 'run') return null;
+  for (let i = j.log.length - 1; i >= 0; i--){
+    const m = j.log[i].match(/\[(?:video|keyframe)\]\s+(?:Flux\.2 生成\s+)?(s\w+)/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/* ---------------- 数据轮询 ---------------- */
+async function loadProjects(){
+  const j = await jget('/api/projects');
+  S.projects = j.projects || [];
+  const sel = $('#projSel');
+  if (!S.projects.length){
+    sel.innerHTML = '<option value="">（还没有剧集）</option>';
+  } else {
+    // 按「故事」分组：每个故事 → 第1集、第2集…
+    const groups = {};
+    S.projects.forEach(p => { (groups[p.series || p.title] = groups[p.series || p.title] || []).push(p); });
+    sel.innerHTML = Object.keys(groups).map(series => {
+      const eps = groups[series].slice().sort((a, b) => a.episode_no - b.episode_no);
+      return `<optgroup label="故事 · ${esc(series)}">` + eps.map(p =>
+        `<option value="${esc(p.rel)}">第 ${p.episode_no} 集${p.episode_title ? ' · ' + esc(p.episode_title) : ''}（${p.approved}/${p.shots}${p.final ? ' · 成片' : ''}）</option>`).join('') + '</optgroup>';
+    }).join('');
+    if (!S.projects.find(p => p.rel === S.p)){
+      const saved = localStorage.getItem('vm_studio_proj');
+      const pick = S.projects.find(p => p.rel === saved) || S.projects[0];
+      S.p = pick.rel; S.selShot = null; S.selTake = null; S.epHash = '';
+    }
+    sel.value = S.p;
+  }
+}
+function seriesRegistry(){
+  // 同一故事取集数最大的一集作为“继承来源”（角色/定妆图/设定）
+  const reg = {};
+  S.projects.forEach(p => {
+    const s = p.series || p.title;
+    if (!reg[s] || p.episode_no > reg[s].episode_no) reg[s] = p;
+  });
+  return Object.values(reg).sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'zh'));
+}
+async function refreshEpisode(force){
+  if (!S.p){ S.ep = null; S.epHash = ''; renderAll(); return; }
+  const ep = await jget('/api/episode?p=' + encodeURIComponent(S.p));
+  const h = JSON.stringify(ep);
+  if (!force && h === S.epHash) return;
+  S.epHash = h; S.ep = ep;
+  if (!S.selShot || !ep.shots.find(s => s.id === S.selShot)){
+    const todo = ep.shots.find(s => s.status === 'draft') || ep.shots.find(s => s.status === 'planned') || ep.shots[0];
+    S.selShot = todo ? todo.id : null;
+  }
+  const sh = ep.shots.find(s => s.id === S.selShot);
+  if (sh){
+    const cur = S.selTake && S.selTake.shot === sh.id ? sh.takes.find(t => t.n === S.selTake.n) : null;
+    if (!cur){
+      const pick = sh.takes.find(t => t.n === sh.approved_take) || sh.latest_take;
+      S.selTake = pick ? {shot: sh.id, n: pick.n} : null;
+    }
+  } else S.selTake = null;
+  renderAll();
+}
+async function refreshJob(){
+  if (!S.p) return;
+  try{
+    const j = await jget('/api/job?p=' + encodeURIComponent(S.p));
+    S.job = j;
+    renderShotList(); renderHeader(); renderLog(); renderDetailIfNeeded();
+    const lt = j.latest;
+    if (lt && !lt.running && S._lastJobDone !== lt.id){
+      S._lastJobDone = lt.id;
+      onJobFinished(lt);
+    }
+  } catch(e){ /* 瞬时错误忽略 */ }
+}
+function onJobFinished(j){
+  if (j.kind === 'char_flux2' && S.editor && S.editor.p === j.project){
+    const meta = j.meta || {};
+    if (j.exit_code === 0 && meta.cid){
+      const c = (S.editor.data.characters || []).find(x => x.id === meta.cid);
+      if (c){ c.views = Object.assign({}, c.views, {front: meta.rel}); editorCharPreview(meta.cid, meta.rel); }
+    }
+    delete S.editor.busyChar[meta.cid || ''];
+    renderEditorBusy();
+    if (j.exit_code !== 0) toast('定妆图生成失败，看右侧日志', 'err');
+  }
+  if (j.kind === 'run' || j.kind === 'assemble' || j.kind === 'cover'){
+    refreshEpisode(true).catch(()=>{});
+  }
+  if (j.kind === 'char_flux2'){
+    if (j.exit_code === 0) toast('定妆图已更新，相关镜头重出才会用到新图', 'ok');
+    refreshEpisode(true).catch(()=>{});
+  }
+}
+async function refreshServer(){
+  try{
+    const s = await jget('/api/server'); S.server = s;
+    $('#srvDot').className = 'dot ' + (s.online ? 'on' : 'off');
+    $('#srvText').textContent = s.online ? 'ComfyUI 在线' : 'ComfyUI 离线';
+    $('#srvMore').textContent = s.online ? ` · 显存 ${(s.vram_free/2**30).toFixed(1)}/${(s.vram_total/2**30).toFixed(1)}G · 队列 ${s.running}/${s.pending}` : '';
+  } catch(e){
+    $('#srvDot').className = 'dot off'; $('#srvText').textContent = '服务异常';
+  }
+}
+async function refreshAll(force){
+  try{
+    await loadProjects();
+    await refreshEpisode(!!force);
+    await refreshJob();
+  } catch(e){ console.warn(e); }
+}
+
+/* ---------------- 动作 ---------------- */
+async function act(payload, okMsg){
+  payload.p = payload.p || S.p;
+  try{
+    await jpost('/api/action', payload);
+    if (okMsg) toast(okMsg, 'ok');
+    setTimeout(() => refreshJob(), 400);
+    setTimeout(() => refreshEpisode(true).catch(()=>{}), 1200);
+  } catch(e){ toast(e.message, 'err'); }
+}
+
+/* ---------------- 渲染：顶部 / 概览 ---------------- */
+function shotRefInfo(s){
+  const ep = S.ep || {characters: []};
+  const chars = (s.characters || []).map(id => (ep.characters || []).find(c => c.id === id)).filter(Boolean);
+  return {chars, withFront: chars.filter(c => c.front_url), missing: chars.filter(c => !c.front_url)};
+}
+/* 生成前的「防呆检查」：要带参考图但没绑定角色 / 角色没定妆图时，先提醒再决定 */
+function preflightRun(sid){
+  const ep = S.ep; if (!ep) return;
+  const s = ep.shots.find(x => x.id === sid); if (!s) return;
+  const doRun = () => {
+    const no = s.takes.length + 1;
+    act({action: 'run', shot: sid}, `已开始生成 ${sid} 第${no}版（约 3–5 分钟，可在右侧看进度）`);
+  };
+  if (s.mode === 'C'){ doRun(); return; }
+  const refs = shotRefInfo(s);
+  const mentionsRef = /参考图/.test(s.video_prompt || '');
+  let warn = '';
+  if (!refs.chars.length && mentionsRef){
+    warn = '这一镜的提示词写了“参考图”，但没有绑定任何出场角色，生成时不会带定妆图，人物会按文字随机发挥（比如把角色生成错性别）。\n\n建议先点「改这一镜」勾选出场角色，或先取消本提醒。';
+  } else if (refs.chars.length && !refs.withFront.length){
+    warn = `这一镜绑定了「${refs.chars.map(c => c.name).join('、')}」，但还没有上传／生成定妆图。\n\n现在生成不会带参考图，人物长相无法保证。建议先到右侧「角色定妆」上传定妆图。`;
+  } else if (refs.missing.length){
+    warn = `「${refs.missing.map(c => c.name).join('、')}」还没有定妆图，这一镜只会带 ${refs.withFront.map(c => c.name).join('、')} 的定妆图。\n\n仍要继续吗？`;
+  }
+  if (warn){
+    confirmBox({title: '生成前提醒', ok: '仍然生成', msg: warn, onOk: doRun});
+    return;
+  }
+  doRun();
+}
+function renderAll(){
+  renderHeader(); renderSubbar(); renderShotList(); renderDetail(); renderSide();
+  if (S.editor) renderEditorBusy();
+}
+function renderHeader(){
+  const ep = S.ep; if (!ep) return;
+  const busy = jobRunning();
+  const todo = ep.shots.filter(s => s.status === 'planned').length;
+  const btnRun = $('#btnRunAll');
+  btnRun.disabled = busy || todo === 0;
+  btnRun.innerHTML = busy
+    ? `<span class="mini-spin"></span>运行中…`
+    : `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span class="lbl">生成剩余${todo ? ' ' + todo + ' 镜' : ''}</span>`;
+  $('#btnAssemble').disabled = busy || ep.shot_count === 0;
+  $('#btnEdit').disabled = busy;
+}
+function renderSubbar(){
+  const ep = S.ep;
+  if (!ep){
+    $('#sbTitle').textContent = '还没有剧集';
+    $('#sbChips').innerHTML = '<span class="chip">点右上角「+ 新建剧集」开始</span>';
+    $('#sbBar').style.width = '0%';
+    $('#sbProgText').textContent = '';
+    $('#sbElapsed').textContent = '';
+    $('#sbRight').innerHTML = '';
+    const ns0 = $('#nextStep'); if (ns0) ns0.style.display = 'none';
+    return;
+  }
+  $('#sbTitle').textContent = ep.series ? `${ep.series} · 第 ${ep.episode_no} 集${ep.episode_title ? ' · ' + ep.episode_title : ''}` : ep.title;
+  const f = ep.format || {};
+  const dur = ep.shots.reduce((a, s) => a + (s.frames || 124) / (f.fps || 24), 0);
+  $('#sbChips').innerHTML = [
+    ep.series ? `第 ${ep.episode_no} 集` : null,
+    `${f.width||768}×${f.height||1344} → ${f.out_width||1080}×${f.out_height||1920}`,
+    `${ep.shot_count} 镜 ≈ ${dur.toFixed(1)} 秒`,
+    ...ep.characters.map(c => '角色 · ' + esc(c.name)),
+  ].filter(Boolean).map(x => `<span class="chip">${x}</span>`).join('');
+  const pct = ep.shot_count ? Math.round(100 * ep.approved_count / ep.shot_count) : 0;
+  $('#sbBar').style.width = pct + '%';
+  $('#sbProgText').textContent = `${ep.approved_count} / ${ep.shot_count} 镜已通过`;
+  const mins = ep.total_elapsed / 60;
+  $('#sbElapsed').textContent = mins > 0 ? `累计生成 ${mins < 1 ? (ep.total_elapsed|0) + ' 秒' : mins.toFixed(1) + ' 分钟'}` : '';
+  $('#sbRight').innerHTML = ep.final
+    ? `<span class="chip gold">● 成片 ${ep.final.duration || '?'}s</span>`
+    : `<span class="chip">尚未出成片</span>`;
+  renderNextStep();
+}
+
+/* 新手引导：根据当前进度，直接告诉用户「下一步该点哪」 */
+function renderNextStep(){
+  const ep = S.ep, box = $('#nextStep'); if (!box) return;
+  if (!ep){ box.style.display = 'none'; return; }
+  if (jobRunning()){
+    box.style.display = 'flex';
+    box.innerHTML = `<span class="mini-spin"></span><b>正在运行：${esc((S.job.running || {}).label || '处理中')}</b><span style="color:#b9a77f;font-size:11.5px">完成后会自动刷新</span>`;
+    return;
+  }
+  const pendingShots = ep.shots.filter(s => !(s.status === 'approved' || s.status === 'final'));
+  const usedIds = new Set(pendingShots.filter(s => s.mode !== 'C').flatMap(s => s.characters || []));
+  const miss = (ep.characters || []).find(c => usedIds.has(c.id) && !c.front_url);
+  if (miss){
+    box.style.display = 'flex';
+    box.innerHTML = `<span>先给 <b>「${esc(miss.name)}」</b> 准备定妆图，否则生成的镜头不会像他</span><button class="btn sm primary" onclick="charQuickEdit('${esc(miss.id)}')">去上传 / 生成</button>`;
+    return;
+  }
+  const shot = pendingShots[0];
+  if (!shot){
+    if (!ep.final){
+      box.style.display = 'flex';
+      box.innerHTML = `<span>全部镜头已通过，<b>可以合成成片了</b></span><button class="btn sm primary" onclick="$('#btnAssemble').click()">出成片</button>`;
+      return;
+    }
+    box.style.display = 'none'; return;
+  }
+  box.style.display = 'flex';
+  if (!shot.takes.length){
+    box.innerHTML = `<span>下一步：<b>生成 ${esc(shot.id)}</b>「${esc(shot.subtitle || '')}」</span><button class="btn sm primary" onclick="preflightRun('${esc(shot.id)}')">生成 ${esc(shot.id)}</button>`;
+    return;
+  }
+  const pend = shot.takes.find(t => t.verdict === 'pending');
+  if (pend){
+    box.innerHTML = `<span>下一步：<b>${esc(shot.id)} 第${pend.n}版</b> 等你审片</span><button class="btn sm primary" onclick="goReview('${esc(shot.id)}',${pend.n})">去审片</button>`;
+    return;
+  }
+  box.innerHTML = `<span><b>${esc(shot.id)}</b> 的版本都不通过，需要重出一版</span><button class="btn sm primary" onclick="preflightRun('${esc(shot.id)}')">重出 ${esc(shot.id)}</button>`;
+}
+function goReview(sid, n){ closeModal(); selectShot(sid); selectTake(sid, n); }
+
+/* ---------------- 渲染：左侧镜头列表 ---------------- */
+function renderShotList(){
+  const ep = S.ep, box = $('#shotList');
+  if (!ep){
+    box.innerHTML = '<div class="empty">暂无镜头</div>';
+    $('#shotCount').textContent = '';
+    return;
+  }
+  $('#shotCount').textContent = `${ep.shot_count} 镜`;
+  const runSid = runningShotId();
+  box.innerHTML = ep.shots.map(s => {
+    const t = s.takes.find(x => x.n === s.approved_take) || s.latest_take;
+    const thumb = (t && t.frames && t.frames.length) ? t.frames[Math.min(1, t.frames.length - 1)].url : s.keyframe_url;
+    const running = runSid === s.id;
+    return `<button class="shot-row ${s.id === S.selShot ? 'sel' : ''}" onclick="selectShot('${s.id}')" title="${esc(s.subtitle || s.id)}">
+      ${thumb ? `<img class="shot-thumb" src="${media(thumb)}" loading="lazy" alt="">` : `<span class="shot-thumb ph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16"/></svg></span>`}
+      <span class="shot-info">
+        <span class="l1"><span class="sid">${esc(s.id)}</span><span class="badge m-${s.mode}">${esc(s.mode)}</span>${running ? '<span class="mini-spin" title="正在生成"></span>' : ''}</span>
+        <span class="sub">${esc(s.subtitle || '（无字幕）')}</span>
+        <span class="st"><span class="badge s-${s.status}">${ST_NAME[s.status] || s.status}</span>· ${(s.frames/24).toFixed(1)}s · ${s.takes.length} 版</span>
+      </span>
+    </button>`;
+  }).join('');
+}
+function selectShot(id){
+  S.selShot = id; S.selTake = null;
+  const sh = S.ep.shots.find(s => s.id === id);
+  const pick = sh.takes.find(t => t.n === sh.approved_take) || sh.latest_take;
+  if (pick) S.selTake = {shot: id, n: pick.n};
+  renderShotList(); renderDetail();
+}
+function selectTake(shot, n){ S.selTake = {shot, n}; renderDetail(); }
+let _detailKey = '';
+function renderDetailIfNeeded(){
+  const key = JSON.stringify([S.selShot, S.selTake, jobRunning(), runningShotId(), S.ep ? S.ep.total_elapsed : 0, S.ep ? S.ep.shots.map(s => [s.id, s.status, s.takes.map(t => [t.n, t.verdict])]) : null]);
+  if (key !== _detailKey) renderDetail();
+}
+
+/* ---------------- 渲染：镜头详情 ---------------- */
+function renderDetail(){
+  const ep = S.ep, box = $('#detailCol');
+  if (!ep || !S.selShot){
+    _detailKey = '';
+    box.innerHTML = `<div class="panel"><div class="empty">${ep ? '请在左侧选择一个镜头' : '还没有剧集：点右上角「+ 新建剧集」开始你的第一支短剧'}</div></div>`;
+    return;
+  }
+  const s = ep.shots.find(x => x.id === S.selShot);
+  const take = (S.selTake && S.selTake.shot === s.id) ? s.takes.find(t => t.n === S.selTake.n) : null;
+  const busy = jobRunning();
+  const runningThis = runningShotId() === s.id;
+  _detailKey = JSON.stringify([S.selShot, S.selTake, busy, runningShotId(), ep.total_elapsed, ep.shots.map(x => [x.id, x.status, x.takes.map(t => [t.n, t.verdict])])]);
+
+  const tabs = s.takes.map(t => `<button class="take-tab ${take && take.n === t.n ? 'sel' : ''}" onclick="selectTake('${s.id}',${t.n})" title="${t.verdict === 'pending' ? '还没审：满意点通过，不满意驳回或重出' : t.verdict === 'approved' ? '已通过，会进入成片' : '不通过，不会进入成片'}"><i class="${t.verdict}"></i>第${t.n}版 · ${VD_NAME[t.verdict] || t.verdict}</button>`).join('');
+  const frames = take && take.frames.length
+    ? `<div class="frames">${take.frames.map(f => `<img src="${media(f.url)}" loading="lazy" onclick="lightbox('${media(f.url)}')" title="${esc(f.name)}">`).join('')}</div>`
+    : '';
+  const takesRows = s.takes.length ? s.takes.map(t => `<tr class="${take && take.n === t.n ? 'cur' : ''}">
+      <td><b>第${t.n}版</b></td>
+      <td><span class="vd ${t.verdict}">${VD_NAME[t.verdict] || t.verdict}</span></td>
+      <td title="随机种子，换一版会自动换">${t.seed ?? '—'}</td>
+      <td>${t.elapsed ? Math.round(t.elapsed) + ' 秒' : '—'}</td>
+      <td class="muted">${esc(t.ts || '')}</td>
+      <td class="muted" style="max-width:160px">${esc(t.note || '')}</td>
+      <td><div class="tk-acts">
+        ${t.verdict !== 'approved' ? `<button class="btn xs ok" ${busy ? 'disabled' : ''} onclick="act({action:'approve',shot:'${s.id}',take:${t.n}},'已采用 ${s.id} 第${t.n}版')">通过</button>` : ''}
+        ${t.verdict !== 'rejected' ? `<button class="btn xs danger" ${busy ? 'disabled' : ''} onclick="rejectTake('${s.id}',${t.n})">驳回</button>` : ''}
+      </div></td></tr>`).join('')
+    : `<tr><td colspan="7"><div class="empty">这一镜还没生成过 —— 点右上角「生成这一镜」</div></td></tr>`;
+
+  const chars = s.characters.map(id => {
+    const c = ep.characters.find(x => x.id === id);
+    if (!c) return esc(id);
+    const av = c.front_url ? `<img src="${media(c.front_url)}" alt="">` : `<span class="dotph"></span>`;
+    return `<button class="char-link" onclick="charQuickEdit('${esc(c.id)}')" title="查看 / 更换「${esc(c.name)}」的定妆图与外观词">${av}${esc(c.name)}</button>`;
+  }).join('');
+  const noRefWarn = (!s.characters.length && s.mode !== 'C') ? ` <button class="linkbtn" onclick="openEditCurrent({focusChar:''})" style="color:var(--warn);font-size:12px">（未绑定角色：这一镜没有带任何定妆参考图，点此去勾选）</button>` : '';
+  const sIdx = ep.shots.findIndex(x => x.id === s.id);
+  const prevShot = sIdx > 0 ? ep.shots[sIdx - 1] : null;
+  const chainBlock = s.mode === 'C' && !(prevShot && (prevShot.status === 'approved' || prevShot.status === 'final'));
+  const refs = shotRefInfo(s);
+  const refNote = s.mode === 'C' ? '模式 C 用上一镜的尾帧，不需要参考图'
+    : refs.chars.length
+      ? (refs.withFront.length ? `生成时会带：${refs.withFront.map(c => '「' + esc(c.name) + '」的定妆图').join('、')}` : '<span style="color:var(--warn)">角色还没有定妆图，生成不会带参考图</span>')
+      : '<span style="color:var(--warn)">没有绑定出场角色，生成不会带定妆图</span>';
+  const takeBanner = !take ? '' : take.verdict === 'pending'
+    ? `<div class="take-banner pending">第${take.n}版已生成，还没审：觉得可以就点下方「通过」，不满意点「驳回」或右上「再生成一版」。</div>`
+    : take.verdict === 'rejected'
+      ? `<div class="take-banner err">第${take.n}版已标记「不通过」，不会进入成片。可以切到别的版本看，或点右上「再生成一版」。</div>`
+      : `<div class="take-banner pending" style="background:#143328;border-color:#25584a;color:#9fe3c2">第${take.n}版已通过，合成成片时会用这一版。</div>`;
+
+  box.innerHTML = `
+  <div class="panel" style="padding:14px 16px">
+    <div class="detail-head">
+      <span class="sid">${esc(s.id)}</span>
+      <span class="badge m-${s.mode}" title="${esc(MODE_DESC[s.mode] || '')}">${s.mode} · ${MODE_NAME[s.mode]}</span>
+      <span class="badge s-${s.status}">${ST_NAME[s.status] || s.status}</span>
+      ${s.shot_size || s.camera ? `<span class="chip">${esc([s.shot_size, s.camera].filter(Boolean).join(' · '))}</span>` : ''}
+      ${runningThis ? `<span class="chip gold"><span class="mini-spin"></span>正在生成…</span>` : ''}
+      ${chainBlock && !busy ? `<span class="chip gold" title="模式 C 会把上一镜已通过版本的最后一帧作为本镜首帧">需先通过上一镜${prevShot ? ' ' + esc(prevShot.id) : '（无上一镜）'}</span>` : ''}
+      <div class="acts">
+        <button class="btn primary sm" ${(busy || chainBlock) ? 'disabled' : ''} title="${chainBlock ? '模式 C 需要上一镜已通过' : '按这一镜的提示词与定妆图生成一个新版本（约 3–5 分钟）'}" onclick="preflightRun('${s.id}')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>${s.takes.length ? '再生成一版' : '生成这一镜'}</button>
+        ${s.mode === 'A' ? `<button class="btn sm" ${(busy || chainBlock) ? 'disabled' : ''} onclick="act({action:'run',shot:'${s.id}',refresh_keyframe:true},'重出关键帧并生成 ${s.id}')" title="重新生成首帧关键帧，再生成视频">重出关键帧</button>` : ''}
+        <button class="btn sm" ${busy ? 'disabled' : ''} onclick="openEditCurrent({focusShot:'${s.id}'})" title="修改这一镜的字幕、提示词、模式或出场角色">改这一镜</button>
+        <button class="btn sm" ${busy || !s.takes.length ? 'disabled' : ''} onclick="act({action:'qc',shot:'${s.id}'},'正在重新抽取预览画面 ${s.id}')" title="重新从视频里抽 4 张画面，用来快速看效果">重抽预览图</button>
+      </div>
+    </div>
+    ${takeBanner}
+
+    <div class="detail-grid" style="margin-top:12px">
+      <div>
+        <div class="player-box">
+          ${take && take.url
+            ? `<video id="player" controls playsinline preload="metadata" ${take.frames && take.frames.length ? `poster="${media(take.frames[0].url)}"` : ''} src="${media(take.url)}"></video>`
+            : `<div class="ph"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>${busy && runningThis ? '正在生成这一镜…' : '还没有生成版本'}</div>`}
+        </div>
+        <div class="take-tabs">${tabs}</div>
+      </div>
+      <div>
+        <div class="kv">
+          <span class="k">字幕</span><span class="v quote">“${esc(s.subtitle || '（无）')}”</span>
+          <span class="k">出场</span><span class="v">${chars || '—'}${noRefWarn}</span>
+          <span class="k">参考图</span><span class="v" style="font-size:12.5px">${refNote}</span>
+          <span class="k">时长</span><span class="v">${(s.frames / 24).toFixed(2)} 秒 · ${s.frames} 帧 @24fps</span>
+          ${take ? `<span class="k">当前看</span><span class="v">第${take.n}版 · ${VD_NAME[take.verdict] || take.verdict}${take.elapsed ? ' · 生成耗时 ' + Math.round(take.elapsed) + ' 秒' : ''}</span>` : ''}
+          ${s.keyframe_url ? `<span class="k">关键帧</span><span class="v"><img class="kf-img" src="${media(s.keyframe_url)}" onclick="lightbox('${media(s.keyframe_url)}')" alt="keyframe"></span>` : ''}
+        </div>
+        <div class="prompt-label"><span>视频提示词（画面 + 动作 + 台词 + 音效 + 配乐 + 运镜）</span><button class="linkbtn" onclick="openEditCurrent({focusShot:'${s.id}'})">修改提示词</button></div>
+        <div class="prompt">${esc(s.video_prompt || '（空）')}</div>
+        ${s.keyframe_prompt ? `<details><summary>首帧关键帧提示词（模式 A 用）</summary><div class="prompt">${esc(s.keyframe_prompt)}</div></details>` : ''}
+      </div>
+    </div>
+  </div>
+
+  ${frames ? `<div class="panel" style="padding:12px 16px"><div class="sec-title" style="margin-top:0">抽帧预览 · 第${take.n}版<span class="chip" style="margin-left:6px">点击放大</span></div>${frames}</div>` : ''}
+
+  <div class="panel" style="padding:12px 16px 8px">
+    <div class="sec-title" style="margin-top:0">每版生成记录<span class="chip" style="margin-left:6px">每生成一次 = 新的一版，旧版都保留</span></div>
+    <table class="takes">
+      <thead><tr><th>版本</th><th>结论</th><th title="随机种子">种子</th><th>生成耗时</th><th>时间</th><th>备注</th><th>操作</th></tr></thead>
+      <tbody>${takesRows}</tbody>
+    </table>
+  </div>`;
+}
+
+/* ---------------- 渲染：右侧面板 ---------------- */
+function renderSide(){ renderCharPanel(); renderFinal(); renderCover(); renderLog(); }
+
+function renderCharPanel(){
+  const ep = S.ep, box = $('#charPanel'); if (!box) return;
+  if (!ep){ box.innerHTML = '<div class="ph">角色定妆</div><div class="empty">—</div>'; return; }
+  const busy = jobRunning();
+  const rj = busy ? S.job.running : null;
+  const cards = (ep.characters || []).map(c => {
+    const front = c.front_url ? media(c.front_url) : '';
+    const used = ep.shots.filter(s => (s.characters || []).includes(c.id)).map(s => s.id);
+    const genBusy = !!(rj && rj.kind === 'char_flux2' && (rj.meta || {}).cid === c.id);
+    const thumb = front
+      ? `<div class="thumb" onclick="lightbox('${front}')" title="点击放大"><img src="${front}" alt=""></div>`
+      : `<div class="thumb miss">暂无<br>定妆图</div>`;
+    return `<div class="char-card" data-charid="${esc(c.id)}">
+      ${thumb}
+      <div class="meta">
+        <div class="nm">${esc(c.name || c.id)}${front ? '' : ' <span class="chip" style="color:var(--warn);border-color:#654c22">缺定妆图</span>'}</div>
+        ${c.role ? `<div class="role">${esc(c.role)}</div>` : ''}
+        <div class="look" title="${esc(c.look || '')}">${esc(c.look || '（未填写外观锁定词）')}</div>
+        <div class="used">出场：${used.length ? used.map(esc).join('、') : '未被任何镜头引用'}</div>
+        <div class="acts">
+          <label class="btn xs ghost upload-label ${busy ? 'disabled' : ''}" title="${front ? '上传新图替换当前定妆图' : '上传正面半身定妆照'}">${front ? '更换定妆图' : '上传定妆图'}<input type="file" accept="image/png,image/jpeg,image/webp" onchange="charUpload('${esc(c.id)}', this)"></label>
+          <button class="btn xs" ${busy ? 'disabled' : ''} title="用 AI（Flux.2）按外观锁定词重新画一张定妆图（约 4 分钟）" onclick="charGen('${esc(c.id)}')">${genBusy ? '<span class="mini-spin"></span>生成中…' : 'AI 重画定妆图'}</button>
+          <button class="btn xs ghost" title="修改角色名 / 外观锁定词 / 分镜" onclick="openEditCurrent({focusChar:'${esc(c.id)}'})">编辑外观词</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  box.innerHTML = `<div class="ph">角色定妆<span class="right">${(ep.characters || []).length} 个角色 · 点缩略图放大</span></div>
+    <div class="char-list">${cards || '<div class="empty">还没有角色</div>'}</div>
+    <div class="char-tip">定妆图只在「生成 / 再生成一版」时带入。换了图或改了外观词后，要重出相关镜头才会生效。</div>`;
+}
+
+function charUpload(cid, input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (jobRunning()){ toast('有任务在跑，等结束再换定妆图', 'err'); input.value = ''; return; }
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)){ toast('只支持 png / jpg / webp 图片', 'err'); input.value = ''; return; }
+  if (file.size > 15 * 1024 * 1024){ toast('图片超过 15MB', 'err'); input.value = ''; return; }
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try{
+      await jpost('/api/upload', {p: S.p, cid, data: fr.result});
+      toast('定妆图已更新，重出相关镜头才会生效', 'ok');
+      await refreshEpisode(true);
+    } catch(e){ toast(e.message, 'err'); }
+    input.value = '';
+  };
+  fr.readAsDataURL(file);
+}
+
+function charGen(cid){
+  const ep = S.ep; if (!ep) return;
+  const c = (ep.characters || []).find(x => x.id === cid); if (!c) return;
+  if (jobRunning()){ toast('有任务在跑，等结束再生成定妆图', 'err'); return; }
+  if (!String(c.name || '').trim()){ toast('这个角色还没有名字', 'err'); return; }
+  if (!String(c.look || '').trim()){ toast('先在「编辑外观词」里填外观锁定词，AI 才能画定妆图', 'err'); return; }
+  confirmBox({title: '重新生成定妆图', ok: '开始生成', msg: `用 AI 按外观锁定词重新画一张「${c.name}」的定妆图（约 4 分钟）。\n\n当前定妆图会被新图覆盖；生成完成后相关镜头需要重出才会用到新图。`, onOk: () => {
+    const prompt = c.look.trim().replace(/[。.]$/, '') + '。角色定妆照，纯色浅灰影棚背景，正面半身，影棚柔光，高清，画面干净，无文字无水印。';
+    act({action: 'char_flux2', cid, prompt}, `已提交「${c.name}」定妆图生成（约 4 分钟），可继续做别的`);
+  }});
+}
+
+function charQuickEdit(cid){
+  openEditCurrent({focusChar: cid});
+}
+
+function renderFinal(){
+  const ep = S.ep, box = $('#finalPanel');
+  if (!ep){ box.innerHTML = '<div class="ph">成片</div><div class="empty">—</div>'; return; }
+  const busy = jobRunning();
+  if (ep.final){
+    box.innerHTML = `<div class="ph">成片<span class="right">${ep.final.duration || '?'}s · 1080×1920</span></div>
+      <video class="final-video" controls playsinline preload="metadata" ${ep.cover_url ? `poster="${media(ep.cover_url)}"` : ''} src="${media(ep.final.url)}#t=0.1"></video>
+      <div class="final-meta"><span>生成于 ${esc(ep.final.ts || '—')}</span></div>
+      <div class="final-acts">
+        <a class="btn sm" href="${media(ep.final.url)}" download><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>下载成片</a>
+        ${ep.cover_url ? `<a class="btn sm" href="${media(ep.cover_url)}" download="cover.jpg"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5-9 9"/></svg>下载封面</a>` : ''}
+        <button class="btn sm" ${busy ? 'disabled' : ''} onclick="act({action:'assemble'},'重新剪辑中……')">重新剪辑</button>
+      </div>`;
+  } else {
+    const allOk = ep.shot_count > 0 && ep.shots.every(s => s.status === 'approved' || s.status === 'final');
+    const hasAny = ep.shots.some(s => s.takes.length);
+    box.innerHTML = `<div class="ph">成片</div>
+      <div class="muted" style="font-size:12.5px;line-height:1.65;margin-bottom:10px">${allOk ? '全部镜头已通过，可以合成成片了。' : '全部镜头「通过」后可合成成片；也可以先用每镜最新一版粗剪预览。'}</div>
+      <div class="final-acts" style="margin-top:0">
+        <button class="btn primary sm" ${busy || !hasAny ? 'disabled' : ''} onclick="act({action:'assemble'},'开始合成成片')">合成成片</button>
+        <button class="btn sm" ${busy || !hasAny ? 'disabled' : ''} onclick="act({action:'assemble',allow_drafts:true},'开始粗剪预览')">粗剪预览</button>
+      </div>`;
+  }
+}
+
+function renderCover(){
+  const ep = S.ep, box = $('#coverPanel');
+  if (!ep){ box.innerHTML = '<div class="ph">封面</div><div class="empty">—</div>'; return; }
+  const busy = jobRunning();
+  const opts = ep.shots.map(s => `<option value="${s.id}" ${s.id === S.selShot ? 'selected' : ''}>${s.id}（${s.takes.length} 版）</option>`).join('');
+  const defTitle = (ep.title || '').split('·')[0].trim();
+  const prev = ($('#cvTitle') && box.dataset.p === S.p) ? {title: $('#cvTitle').value, tag: $('#cvTag').value} : null;
+  box.dataset.p = S.p || '';
+  box.innerHTML = `<div class="ph">封面<span class="right">用质检帧 + 标题生成 1080×1920</span></div>
+    <div class="f-row"><input type="text" id="cvTitle" placeholder="大标题（默认取剧名）" value="${esc(prev ? prev.title : defTitle)}"></div>
+    <div class="f-row"><input type="text" id="cvTag" placeholder="副标题（可选）" value="${esc(prev ? prev.tag : '')}"></div>
+    <div class="f-row">
+      <select id="cvShot">${opts}</select>
+      <input type="number" id="cvFrame" value="2" min="0" max="3" title="质检帧序号（0–3）">
+      <button class="btn sm" style="flex:none" ${busy ? 'disabled' : ''} onclick="doCover()">生成封面</button>
+    </div>
+    ${ep.cover_url ? `<div class="cover-prev"><img src="${media(ep.cover_url)}" onclick="lightbox('${media(ep.cover_url)}')" alt="cover"><span>当前封面 · 点图放大</span></div>` : `<div class="cover-prev"><span>还没有封面</span></div>`}`;
+}
+function doCover(){
+  act({action: 'cover', shot: $('#cvShot').value, frame: $('#cvFrame').value, title: $('#cvTitle').value, tagline: $('#cvTag').value}, '开始生成封面');
+}
+
+function renderLog(){
+  const box = $('#logPanel'); if (!box) return;
+  const job = curJob(), running = jobRunning();
+  const old = $('#logBox');
+  const atBottom = old ? (old.scrollHeight - old.scrollTop - old.clientHeight < 36) : true;
+  const head = job
+    ? `${running ? '<span class="mini-spin"></span>' : ''}<b style="color:var(--text)">${esc(job.label || job.kind)}</b><span>· ${esc(job.started || '')}</span>${(!running && job.exit_code != null) ? `<span class="${job.exit_code === 0 ? 'log-ok' : 'log-err'}">${job.exit_code === 0 ? '✔ 完成' : '✘ 失败(' + job.exit_code + ')'}</span>` : ''}`
+    : '暂无任务';
+  const lines = job ? (job.log || []) : [];
+  box.innerHTML = `<div class="ph" style="margin-bottom:8px">运行日志<span class="right">${head}</span></div><div class="log-box" id="logBox">${esc(lines.join('\n'))}</div>`;
+  const el = $('#logBox');
+  if (el && atBottom) el.scrollTop = el.scrollHeight;
+}
+
+/* ---------------- 弹窗：确认 / 驳回原因 / 编辑器 ---------------- */
+function closeModal(){ clearTimeout(S._wizardTimer); S.wizard = null; S.editor = null; $('#modalRoot').innerHTML = ''; }
+function openModal(html){ $('#modalRoot').innerHTML = html; }
+
+function confirmBox({title, msg, ok = '确定', danger = false, onOk}){
+  window._confirmOk = () => { closeModal(); onOk && onOk(); };
+  openModal(`<div class="backdrop" onclick="if(event.target===this)closeModal()"><div class="modal small">
+    <div class="m-head"><h2>${esc(title)}</h2><button class="iconbtn x" onclick="closeModal()">✕</button></div>
+    <div class="m-body"><div class="m-msg">${esc(msg)}</div></div>
+    <div class="m-foot"><span class="hint"></span><button class="btn" onclick="closeModal()">取消</button><button class="btn ${danger ? 'danger' : 'primary'}" onclick="_confirmOk()">${esc(ok)}</button></div>
+  </div></div>`);
+}
+function confirmMini({title, msg, ok = '删除', danger = true, onOk}){
+  const el = document.createElement('div');
+  el.className = 'backdrop'; el.id = 'miniConfirm'; el.style.zIndex = 110;
+  el.innerHTML = `<div class="modal small" onclick="event.stopPropagation()">
+    <div class="m-head"><h2>${esc(title)}</h2><button class="iconbtn x" onclick="document.getElementById('miniConfirm').remove()">✕</button></div>
+    <div class="m-body"><div class="m-msg">${esc(msg)}</div></div>
+    <div class="m-foot"><span class="hint"></span><button class="btn" onclick="document.getElementById('miniConfirm').remove()">取消</button><button class="btn ${danger ? 'danger' : 'primary'}" id="miniConfirmOk">${esc(ok)}</button></div>
+  </div>`;
+  document.body.appendChild(el);
+  $('#miniConfirmOk').onclick = () => { el.remove(); onOk && onOk(); };
+}
+function rejectTake(shot, n){
+  window._rejectOk = () => {
+    const note = ($('#rejNote') && $('#rejNote').value || '').trim();
+    closeModal();
+    act({action: 'reject', shot, take: n, note}, `已驳回 ${shot} 第${n}版`);
+  };
+  openModal(`<div class="backdrop" onclick="if(event.target===this)closeModal()"><div class="modal small">
+    <div class="m-head"><h2>驳回 ${esc(shot)} 第${n}版</h2><button class="iconbtn x" onclick="closeModal()">✕</button></div>
+    <div class="m-body"><div class="m-msg">驳回表示这一版不采用，不会进入成片。想再试一次就点「再生成一版」，会新出一版（旧文件保留，不会覆盖）。</div>
+      <textarea class="note" id="rejNote" placeholder="驳回原因（可留空），例如：底部出现乱码字幕 / 脸崩了 / 口型不对"></textarea></div>
+    <div class="m-foot"><span class="hint"></span><button class="btn" onclick="closeModal()">取消</button><button class="btn danger" onclick="_rejectOk()">确认驳回</button></div>
+  </div></div>`);
+  setTimeout(() => { const t = $('#rejNote'); t && t.focus(); }, 30);
+}
+
+/* ---------------- 新手引导 ---------------- */
+function openHelpModal(){
+  openModal(`<div class="backdrop" onclick="if(event.target===this)closeModal()"><div class="modal" style="width:min(760px,100%)">
+    <div class="m-head"><h2>新手怎么用：4 步出片<span class="sub">不用懂模型和参数，按提示点就行</span></h2><button class="iconbtn x" onclick="closeModal()">✕</button></div>
+    <div class="m-body">
+      <div class="help-h">① 准备角色定妆图</div>
+      <div class="help-p">右侧「角色定妆」里，每个要出场的角色都要有一张正面半身照：可以点「上传定妆图」（最好纯色背景、不要带文字水印），也可以点「AI 重画定妆图」。没有定妆图，生成出来的人就不会像你的角色。</div>
+      <div class="help-h">② 检查 / 修改分镜</div>
+      <div class="help-p">点右上角「编辑角色 / 分镜」或镜头里的「改这一镜」，可以改字幕、提示词、时长和「出场角色」。改完一定要点「保存修改」，不然关闭会提示你还没保存。</div>
+      <div class="help-h">③ 生成并审片</div>
+      <div class="help-p">点镜头里的「生成这一镜」（约 3–5 分钟）。生成完看视频和抽帧：满意点「通过」，不满意点「驳回」或「再生成一版」。每次生成都会保留为新的一版，旧版不会丢。</div>
+      <div class="help-h">④ 合成成片</div>
+      <div class="help-p">所有镜头都「通过」后，点右上角「出成片」；还没全部通过也能先点「粗剪预览」看个大概。</div>
+      <div class="help-h">几个容易混淆的词</div>
+      <div class="term-row">
+        <b>模式 A · 先出关键帧</b><span>先生成一张首帧图，再让画面动起来；多人同框、要精确构图时用，比较慢。</span>
+        <b>模式 B · 带定妆图直接演</b><span>定妆图直接交给模型，人物长相最稳；单人和对话首选。</span>
+        <b>模式 C · 接上一镜</b><span>用上一镜通过版本的最后一帧当起点，动作和场景自然接上；要先通过上一镜。</span>
+        <b>参考图</b><span>生成这一镜时会带上的角色定妆图。镜头详情里会写明「生成时会带：某某的定妆图」。</span>
+        <b>第 N 版</b><span>同一镜每生成一次就是新的一版，可以来回切换对比；最终只会用你点「通过」的那一版。</span>
+      </div>
+      <div class="help-h">常见问题</div>
+      <div class="help-p">· 人物长相不对、变成别人？先看镜头详情的「参考图」是否显示会带定妆图；再去右侧「角色定妆」换一张清晰正脸图，然后点「再生成一版」。<br>· 画面出现乱码字？定妆图尽量别带水印、字幕；提示词保留结尾的「画面干净，无字幕、无任何文字、无水印。」</div>
+    </div>
+    <div class="m-foot"><span class="hint">顶部黄条会一直提示你下一步该做什么</span><button class="btn primary" onclick="closeModal()">知道了</button></div>
+  </div></div>`);
+}
+
+/* ---------------- 大模型设置（自定义模型提供商：URL / Key / 拉取模型列表 / 选择模型） ---------------- */
+function llmRenderPill(){
+  const el = $('#llmPill'); if (!el) return;
+  const dot = $('#llmDot'), txt = $('#llmTxt');
+  const st = S.llm;
+  if (!st){ dot.className = 'dot'; txt.textContent = '模型检测中…'; return; }
+  const kind = st.backend === 'ollama' ? 'Ollama 原生' : 'OpenAI 兼容';
+  if (st.ok){
+    dot.className = 'dot on';
+    txt.textContent = 'AI 编剧：' + st.model;
+    el.title = `当前大模型：${st.model}（${kind} @ ${st.url}）· 点击配置 / 更换`;
+  } else {
+    dot.className = 'dot off';
+    txt.textContent = st.configured ? '模型未连通' : '模型未配置';
+    el.title = (st.error || '未配置') + ' · 点击配置模型服务';
+  }
+}
+async function refreshLlm(){
+  try{ S.llm = await jget('/api/llm'); }
+  catch(e){ S.llm = {ok: false, configured: false, error: e.message}; }
+  llmRenderPill();
+  return S.llm;
+}
+function openLlmModal(){
+  const cur = (S.llm && S.llm.configured) ? S.llm : null;
+  // 默认让用户配自己的自定义模型服务（OpenAI 兼容）；当前已经是 OpenAI 兼容配置就回填
+  const useCur = !!(cur && cur.backend === 'openai');
+  S.llmModal = {
+    backend: 'openai',
+    url: useCur ? (cur.url || '') : '',
+    key: '', keyShow: false,
+    hasKey: !!(S.llm && S.llm.has_key),
+    model: useCur ? (cur.model || '') : '',
+    models: [], loading: false, saving: false, manual: false,
+    num_predict: (S.llm && S.llm.num_predict) || 4096,
+    num_ctx: (S.llm && S.llm.num_ctx) || 8192,
+    note: '', err: '',
+  };
+  renderLlmModal();
+  // 打开时刷新一次真实状态（拿最新的 has_key / 当前模型）
+  jget('/api/llm').then(st => { S.llm = st; llmRenderPill(); if (S.llmModal && !S.llmModal._touched){ S.llmModal.hasKey = !!st.has_key; renderLlmModal(); } }).catch(()=>{});
+}
+function llmClose(){
+  S.llmModal = null;
+  if (S.wizard){ renderWizard(); return; }
+  closeModal();
+}
+function llmPickBackend(b){
+  const m = S.llmModal; if (!m || m.backend === b) return;
+  llmSync();
+  m.backend = b; m.models = []; m.err = ''; m.note = ''; m.manual = false;
+  const cur = (S.llm && S.llm.configured) ? S.llm : null;
+  if (cur && cur.backend === b){ m.url = cur.url || ''; m.model = cur.model || ''; }
+  else if (b === 'ollama'){ m.url = 'http://192.168.92.13:11434'; m.model = ''; }
+  else { m.url = ''; m.model = ''; }
+  renderLlmModal();
+}
+function llmSync(){
+  const m = S.llmModal; if (!m) return;
+  const g = id => { const el = document.getElementById(id); return el ? el.value : null; };
+  const u = g('lmUrl'); if (u !== null){ m.url = u.trim(); m._touched = true; }
+  const k = g('lmKey'); if (k !== null && k !== m.key){ m.key = k; if (k) m._touched = true; }
+  if (m.manual){ const mi = g('lmModelInput'); if (mi !== null) m.model = mi.trim(); }
+  else { const sel = document.getElementById('lmModelSel'); if (sel && !sel.disabled && sel.value) m.model = sel.value; }
+  const np = g('lmNumPred'); if (np !== null && np !== '') m.num_predict = parseInt(np, 10) || 4096;
+  const nc = g('lmNumCtx'); if (nc !== null && nc !== '') m.num_ctx = parseInt(nc, 10) || 8192;
+}
+function llmOnInput(){ const m = S.llmModal; if (m) m._touched = true; llmSync(); }
+function llmOnSelect(){ const m = S.llmModal, sel = document.getElementById('lmModelSel'); if (m && sel && !sel.disabled){ m.model = sel.value; m._touched = true; } }
+function llmToggleKey(){
+  const m = S.llmModal; if (!m) return;
+  m.keyShow = !m.keyShow;
+  const el = document.getElementById('lmKey');
+  if (el){ el.type = m.keyShow ? 'text' : 'password'; el.focus(); }
+  const btn = document.getElementById('lmKeyEye'); if (btn) btn.textContent = m.keyShow ? '隐藏' : '显示';
+}
+function llmManualModel(){
+  const m = S.llmModal; if (!m) return;
+  llmSync(); m.manual = true; m.err = ''; renderLlmModal();
+  setTimeout(() => { const el = document.getElementById('lmModelInput'); el && el.focus(); }, 30);
+}
+function llmUseList(){ const m = S.llmModal; if (!m) return; llmSync(); m.manual = false; m.err = ''; renderLlmModal(); }
+function llmGuessModel(list){
+  const bad = /(embed|rerank|whisper|tts|asr|moderation|dall|flux|stable|audio|realtime|transcribe|image|vision|search)/i;
+  const pool = list.filter(x => !bad.test(x));
+  const arr = pool.length ? pool : list;
+  for (const rx of [/qwen/i, /deepseek/i, /glm/i, /kimi|moonshot/i, /gpt/i, /claude/i, /llama/i, /chat/i, /instruct/i]){ const f = arr.find(x => rx.test(x)); if (f) return f; }
+  return arr[0] || '';
+}
+async function llmFetchModels(){
+  const m = S.llmModal; if (!m || m.loading) return;
+  llmSync();
+  m.note = ''; m.err = '';
+  if (!/^https?:\/\//.test(m.url)){ m.err = '请先填接口地址（http:// 或 https:// 开头）'; renderLlmModal(); return; }
+  m.loading = true; renderLlmModal();
+  try{
+    const body = {backend: m.backend, url: m.url};
+    if (m.key !== '') body.key = m.key; else body.use_saved_key = m.hasKey;
+    const r = await jpost('/api/llm/models', body);
+    m.loading = false;
+    if (m.backend === 'openai' && r.url) m.url = r.url;   // 服务端规整后的地址（如自动补 /v1）回填
+    if (!r.ok){ m.models = []; m.err = r.error || '拉取失败'; renderLlmModal(); return; }
+    m.models = r.models || [];
+    if (!m.models.includes(m.model)) m.model = llmGuessModel(m.models);
+    m.manual = false;
+    m.note = `✓ 拉取成功：共 ${m.models.length} 个模型，已默认选好一个，可在下面更换`;
+    renderLlmModal();
+  }catch(e){
+    m.loading = false; m.models = []; m.err = '拉取失败：' + e.message; renderLlmModal();
+  }
+}
+async function llmSave(){
+  const m = S.llmModal; if (!m || m.saving) return;
+  llmSync();
+  m.note = ''; m.err = '';
+  if (!/^https?:\/\//.test(m.url)){ m.err = '请填接口地址（http:// 或 https:// 开头）'; renderLlmModal(); return; }
+  if (!m.model){ m.err = '请先点「拉取模型列表」并选择一个模型（拉不到列表可手动填模型名）'; renderLlmModal(); return; }
+  m.saving = true; renderLlmModal();
+  try{
+    const body = {backend: m.backend, url: m.url, model: m.model, num_predict: m.num_predict, num_ctx: m.num_ctx};
+    if (m.key !== '') body.key = m.key;        // 留空 = 不传 key，服务端保留已保存的 Key
+    const r = await jpost('/api/llm/config', body);
+    m.saving = false;
+    S.llm = r; llmRenderPill();
+    if (!r.ok){
+      m.note = '已保存到 llm_config.json，但测试连接没通过：';
+      m.err = r.error || '未知错误';
+      renderLlmModal(); return;
+    }
+    toast(`已切换到模型 ${r.model}`, 'ok');
+    llmClose();
+    refreshLlm();
+  }catch(e){
+    m.saving = false; m.err = e.message; renderLlmModal();
+  }
+}
+function renderLlmModal(){
+  const m = S.llmModal; if (!m) return;
+  const cur = S.llm;
+  const curHTML = (cur && cur.configured)
+    ? `<div class="lm-msg ${cur.ok ? 'ok' : 'bad'} lm-cur">当前在用：<b>${esc(cur.model || '—')}</b> · ${cur.backend === 'ollama' ? 'Ollama 原生' : 'OpenAI 兼容'} @ ${esc(cur.url || '—')} ${cur.ok ? '✔ 可用' : '✖ 连不上'}</div>`
+    : '';
+  let modelHTML = '';
+  if (m.manual){
+    modelHTML = `<input id="lmModelInput" type="text" value="${esc(m.model)}" placeholder="手动填写模型名，如 qwen3-max / deepseek-chat / gpt-4o-mini" oninput="llmOnInput()" autocomplete="off" spellcheck="false">
+      ${m.models.length ? `<div class="hint" style="margin-top:5px"><button class="linkbtn" onclick="llmUseList()">← 改回从列表选择（${m.models.length} 个）</button></div>` : ''}`;
+  } else {
+    const list = m.models.slice();
+    if (m.model && !list.includes(m.model)) list.unshift(m.model);
+    if (!list.length){
+      modelHTML = `<select id="lmModelSel" disabled><option>（还没有模型：先点上面的「拉取模型列表」）</option></select>
+        <div class="hint" style="margin-top:5px">拉不到列表？<button class="linkbtn" onclick="llmManualModel()">手动填写模型名</button></div>`;
+    } else {
+      modelHTML = `<select id="lmModelSel" onchange="llmOnSelect()">${list.map(x => `<option value="${esc(x)}" ${x === m.model ? 'selected' : ''}>${esc(x)}${m.models.includes(x) ? '' : '（已保存）'}</option>`).join('')}</select>
+        <div class="hint" style="margin-top:5px">共 ${list.length} 个可选 · <button class="linkbtn" onclick="llmManualModel()">不在列表里？手动填写</button></div>`;
+    }
+  }
+  const msgHTML = m.err ? `<div class="lm-msg bad">✖ ${esc(m.err)}</div>` : (m.note ? `<div class="lm-msg ok">${esc(m.note)}</div>` : '');
+  const keyHint = m.hasKey ? '已保存过 Key：留空 = 保持不变，填新值 = 覆盖' : '选填；内网自建服务（vLLM / SGLang / LM Studio）通常不需要 Key';
+  const backendNote = m.backend === 'openai'
+    ? '适用于所有 OpenAI 兼容接口：内网 vLLM / SGLang / LM Studio / Ollama 的 /v1 入口，或通义千问、DeepSeek、Kimi、智谱、硅基流动、OpenAI 等云端服务。'
+    : 'Ollama 原生接口（/api/tags、/api/chat）。';
+  const html = `<div class="backdrop"><div class="modal editor" style="width:min(660px,100%);height:auto;max-height:100%">
+    <div class="m-head">
+      <h2>模型设置<span class="sub">接入你自己的模型服务：填地址 → 填 Key → 拉取模型列表 → 选模型 → 保存并测试</span></h2>
+      <button class="iconbtn x" onclick="llmClose()">✕</button>
+    </div>
+    <div class="m-body">
+      ${curHTML}
+      <section class="ed-sec">
+        <h4>① 接口类型</h4>
+        <div class="seg">
+          <button class="seg-btn ${m.backend === 'openai' ? 'on' : ''}" onclick="llmPickBackend('openai')">OpenAI 兼容（自定义）</button>
+          <button class="seg-btn ${m.backend === 'ollama' ? 'on' : ''}" onclick="llmPickBackend('ollama')">Ollama 原生</button>
+        </div>
+        <div class="hint" style="font-size:12px;color:var(--faint);line-height:1.65">${esc(backendNote)}</div>
+      </section>
+      <section class="ed-sec">
+        <h4>② 接口地址与 API Key</h4>
+        <label class="fld" style="margin-bottom:12px"><span>接口地址 Base URL${m.backend === 'openai' ? '（填到 /v1 为止，如 http://192.168.92.13:8000/v1；只填 协议://主机:端口 会自动补 /v1）' : '（Ollama 服务根地址，如 http://192.168.92.13:11434）'}</span>
+          <input id="lmUrl" type="text" value="${esc(m.url)}" placeholder="${m.backend === 'openai' ? 'http://host:port/v1 或 https://api.example.com/v1' : 'http://host:port'}" oninput="llmOnInput()" autocomplete="off" spellcheck="false"></label>
+        <label class="fld"><span>API Key${m.backend === 'ollama' ? '（Ollama 一般不需要，留空即可）' : '（' + keyHint + '）'}</span>
+          <div class="lm-keyrow">
+            <input id="lmKey" type="${m.keyShow ? 'text' : 'password'}" value="${esc(m.key)}" placeholder="${m.hasKey ? '••••••••（已保存，留空不改）' : 'sk-...'}" oninput="llmOnInput()" autocomplete="new-password" spellcheck="false">
+            <button class="btn sm" id="lmKeyEye" type="button" onclick="llmToggleKey()">${m.keyShow ? '隐藏' : '显示'}</button>
+          </div></label>
+      </section>
+      <section class="ed-sec" style="margin-bottom:8px">
+        <h4>③ 拉取并选择模型</h4>
+        <div class="lm-modelrow">
+          <button class="btn" id="lmFetchBtn" type="button" onclick="llmFetchModels()" ${m.loading ? 'disabled' : ''}>${m.loading ? '<span class="mini-spin"></span> 正在拉取…' : '⟳ 拉取模型列表'}</button>
+          <span class="hint" style="font-size:12px;color:var(--faint)">向该服务请求可用模型列表（GET /models）</span>
+        </div>
+        ${msgHTML}
+        <label class="fld"><span>模型${(!m.manual && m.models.length) ? `（已拉取 ${m.models.length} 个）` : ''}</span>${modelHTML}</label>
+        <details class="lm-adv" ${m._adv ? 'open' : ''} ontoggle="if (S.llmModal) S.llmModal._adv = this.open">
+          <summary>高级设置（一般不用改）</summary>
+          <div class="ed-grid">
+            <label class="fld"><span>最大输出 tokens（num_predict / max_tokens）</span><input id="lmNumPred" type="number" min="256" max="65536" step="256" value="${m.num_predict}" oninput="llmOnInput()"></label>
+            ${m.backend === 'ollama' ? `<label class="fld"><span>上下文长度（num_ctx）</span><input id="lmNumCtx" type="number" min="1024" max="131072" step="1024" value="${m.num_ctx}" oninput="llmOnInput()"></label>` : ''}
+          </div>
+        </details>
+      </section>
+    </div>
+    <div class="m-foot">
+      <span class="hint">保存后写入 pipeline\\llm_config.json，AI 分镜立即生效；Key 留空不会清空已存的</span>
+      <button class="btn" onclick="llmClose()" ${m.saving ? 'disabled' : ''}>取消</button>
+      <button class="btn primary" id="lmSaveBtn" onclick="llmSave()" ${m.saving ? 'disabled' : ''}>${m.saving ? '保存并测试中…' : '保存并测试'}</button>
+    </div>
+  </div></div>`;
+  openModal(html);
+}
+
+/* ---------------- 剧集编辑器（新建剧集 / 编辑分镜） ---------------- */
+function blankEpisode(){
+  return {
+    title: '',
+    format: {width: 768, height: 1344, fps: 24, out_width: 1080, out_height: 1920},
+    characters: [{id: 'c1', name: '', look: '', views: {}, voice_ref: ''}],
+    shots: [blankShot('s01')],
+  };
+}
+function blankShot(id){
+  return {id, mode: 'B', frames: 124, seed: 42, characters: [], shot_size: '', camera: '',
+          keyframe_prompt: '', video_prompt: '', subtitle: '', status: 'planned', takes: []};
+}
+function nextCharId(chars){ let i = chars.length + 1; const ids = new Set(chars.map(c => c.id)); while (ids.has('c' + i)) i++; return 'c' + i; }
+function nextShotId(shots){
+  let max = 0; shots.forEach(s => { const m = String(s.id).match(/(\d+)$/); if (m) max = Math.max(max, +m[1]); });
+  return 's' + String(Math.max(max + 1, shots.length + 1)).padStart(2, '0');
+}
+
+/* ---------------- 新建剧集向导（选故事 → 说剧情 → AI 生成分镜 / 手动） ---------------- */
+function sanitizeName(s){ return String(s || '').replace(/[^A-Za-z0-9_\-\u4e00-\u9fa5]+/g, '').slice(0, 16); }
+function fmtDur(s){ s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+
+async function openNewEditor(){
+  if (jobRunning()){ toast('有任务在跑，等结束再新建剧集', 'err'); return; }
+  const reg = seriesRegistry();
+  const w = {mode: reg.length ? 'existing' : 'new', inheritFrom: reg.length ? reg[0].rel : '', series: '', inheritInfo: null,
+             premise: '', style: '', episode_no: 1, episode_title: '', brief: '', shots: 6, name: '', nameTouched: false,
+             llm: S.llm, phase: 'form', jobId: null, t0: 0, reg, err: ''};
+  S.editor = null; S.wizard = w;
+  renderWizard();
+  jget('/api/llm').then(st => { w.llm = S.llm = st; llmRenderPill(); if (S.wizard === w && w.phase === 'form') renderWizard(); })
+    .catch(e => { w.llm = {ok: false, error: e.message}; llmRenderPill(); if (S.wizard === w && w.phase === 'form') renderWizard(); });
+  if (w.mode === 'existing' && w.inheritFrom) await wzLoadInherit(w.inheritFrom);
+  else wzAutoName();
+}
+function wzClose(){
+  clearTimeout(S._wizardTimer);
+  S.wizard = null;
+  if (S.editor) { renderEditor(); return; }
+  closeModal();
+}
+async function wzLoadInherit(rel){
+  const w = S.wizard; if (!w) return;
+  try{
+    const raw = await jget('/api/raw?p=' + encodeURIComponent(rel));
+    const ep = raw.episode;
+    if (S.wizard !== w) return;
+    w.inheritInfo = {rel, series: ep.series || ep.title, episode_no: ep.episode_no || 1,
+                     chars: (ep.characters || []).map(c => ({id: c.id, name: c.name, look: c.look || '', role: c.role || '', views: c.views || {}, voice_ref: c.voice_ref || ''})),
+                     premise: (ep.story || {}).premise || '', style: (ep.story || {}).style || ''};
+    w.inheritFrom = rel;
+    w.series = w.inheritInfo.series;
+    w.premise = w.inheritInfo.premise; w.style = w.inheritInfo.style;
+    if (w.mode === 'existing'){ w.episode_no = w.inheritInfo.episode_no + 1; w.episode_title = ''; w.brief = ''; }
+    wzAutoName();
+    if (S.wizard === w && w.phase === 'form') renderWizard();
+  } catch(e){ toast('读取故事设定失败：' + e.message, 'err'); }
+}
+function wzMode(m){
+  const w = S.wizard; if (!w) return;
+  if (m === 'existing' && !w.reg.length) return;
+  w.mode = m; w.err = ''; w.nameTouched = false;
+  if (m === 'new'){
+    w.inheritFrom = ''; w.inheritInfo = null; w.series = ''; w.premise = ''; w.style = '';
+    w.episode_no = 1; w.episode_title = ''; w.brief = ''; wzAutoName(); renderWizard();
+  } else {
+    const first = w.reg[0]; renderWizard(); wzLoadInherit(first.rel);
+  }
+}
+function wzPickSeries(rel){ const w = S.wizard; if (!w) return; w.episode_title = ''; w.brief = ''; w.nameTouched = false; wzLoadInherit(rel); }
+function wzAutoName(){
+  const w = S.wizard; if (!w || w.nameTouched) return;
+  w.name = w.series ? (sanitizeName(w.series) + '_ep' + String(w.episode_no || 1).padStart(2, '0')) : '';
+  const el = document.getElementById('wzName'); if (el) el.value = w.name;
+}
+function wzSync(){
+  const w = S.wizard; if (!w) return;
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  if (w.mode === 'new'){ w.series = v('wzSeriesName').trim(); }
+  else { w.series = (w.inheritInfo && w.inheritInfo.series) || w.series; }
+  w.premise = v('wzPremise').trim(); w.style = v('wzStyle').trim();
+  w.episode_no = Math.max(1, parseInt(v('wzEpNo'), 10) || 1);
+  w.episode_title = v('wzEpTitle').trim(); w.brief = v('wzBrief').trim();
+  w.name = v('wzName').trim();
+  const ss = document.getElementById('wzShots'); if (ss) w.shots = +ss.value || 6;
+}
+function wzRenderForm(){
+  const w = S.wizard;
+  const reg = w.reg || [];
+  const llm = w.llm;
+  const llmOk = llm && llm.ok;
+  const llmKind = llm && llm.backend === 'ollama' ? 'Ollama 原生' : 'OpenAI 兼容';
+  const llmHost = (llm && llm.url || '').replace(/^https?:\/\//, '');
+  const llmText = !llm ? '正在检查大模型…'
+    : llmOk ? `大模型已就绪：<b>${esc(llm.model)}</b> · ${llmKind} @ ${esc(llmHost)} —— ${w.shots} 镜通常几分钟内出稿（取决于模型速度），后台生成不用守着`
+    : llm.configured ? `大模型连不上：${esc(llm.error || '未知错误')}（${esc(llm.model || '—')} @ ${esc(llmHost || '—')}）`
+    : `还没有配置大模型：${esc(llm.error || '请先配置模型服务')} —— 仍可「跳过 AI，手动写分镜」`;
+  const llmCfgBtn = `　<button class="linkbtn" onclick="openLlmModal()">${llmOk ? '更换模型' : '去配置模型 →'}</button>`;
+  const inherit = w.inheritInfo;
+  const inheritHTML = inherit
+    ? `<div class="wz-inherit">将自动继承 <b>${inherit.chars.length}</b> 个角色与定妆图：${inherit.chars.map(c => `<span class="chip gold">${esc(c.name)}</span>`).join(' ')}　·　上一集《${esc(inherit.series)}》第 ${inherit.episode_no} 集，本集为 <b>第 ${w.episode_no} 集</b></div>`
+    : '';
+  const shotsOpts = [3, 4, 5, 6, 8, 10, 12].map(n => `<option value="${n}" ${+w.shots === n ? 'selected' : ''}>${n} 镜（约 ${(n * 5.2).toFixed(0)} 秒）</option>`).join('');
+  const body = `
+    ${w.err ? `<div class="wz-err">✖ ${esc(w.err)}${w.errLog ? `<pre>${esc(w.errLog)}</pre>` : ''}</div>` : ''}
+    <section class="ed-sec">
+      <h4>① 这个故事</h4>
+      <div class="seg">
+        <button class="seg-btn ${w.mode === 'existing' ? 'on' : ''}" ${reg.length ? '' : 'disabled'} onclick="wzMode('existing')">续写已有故事</button>
+        <button class="seg-btn ${w.mode === 'new' ? 'on' : ''}" onclick="wzMode('new')">＋ 开一个新故事</button>
+      </div>
+      ${w.mode === 'existing' ? `
+        <label class="fld" style="margin-bottom:10px"><span>选择故事</span>
+          <select onchange="wzPickSeries(this.value)">
+            ${reg.map(p => `<option value="${esc(p.rel)}" ${p.rel === w.inheritFrom ? 'selected' : ''}>${esc(p.series || p.title)} · 已有第 ${p.episode_no} 集</option>`).join('')}
+          </select></label>
+        ${inheritHTML}`
+      : `
+        <label class="fld" style="margin-bottom:10px"><span>故事名</span>
+          <input id="wzSeriesName" type="text" value="${esc(w.series)}" placeholder="例：深夜便利店 / 总裁的替身新娘" oninput="wzSet2('series', this.value); wzAutoName()"></label>`}
+      <label class="fld" style="margin-bottom:10px"><span>故事设定 / 主线（世界观、主角、核心悬念；续写已有故事时可补充或修改）</span>
+        <textarea id="wzPremise" rows="3" placeholder="例：上海老城区一家 24 小时便利店，夜班店员许知夏每晚都会遇到一位只买一瓶热牛奶、从不说话的神秘男人……" oninput="wzSet2('premise', this.value)">${esc(w.premise)}</textarea></label>
+      <label class="fld"><span>风格基调（画面质感、节奏、台词风格；留空用默认）</span>
+        <input id="wzStyle" type="text" value="${esc(w.style)}" placeholder="例：都市复仇爽剧，冷峻高级质感，霓虹夜景，节奏快、台词狠" oninput="wzSet2('style', this.value)"></label>
+    </section>
+    <section class="ed-sec">
+      <h4>② 这一集</h4>
+      <div class="ed-grid" style="grid-template-columns:110px 1fr;margin-bottom:10px">
+        <label class="fld"><span>集数</span><input id="wzEpNo" type="number" min="1" max="999" value="${w.episode_no}" oninput="wzSet2('episode_no', Math.max(1, parseInt(this.value, 10) || 1)); wzAutoName()"></label>
+        <label class="fld"><span>本集标题（可留空，让 AI 起一个 4–8 字的小标题）</span><input id="wzEpTitle" type="text" value="${esc(w.episode_title)}" placeholder="（留空由 AI 起名）" oninput="wzSet2('episode_title', this.value)"></label>
+      </div>
+      <label class="fld"><span>这集要发生什么（剧情要点、名场面、想说的台词；<b>留空 = 让 AI 顺着故事主线续写下一集</b>）</span>
+        <textarea id="wzBrief" rows="3" placeholder="例：许知夏夜班，神秘男人照例来买热牛奶；她试探着说出「你妹妹今晚不会来了」，男人第一次开口回应，监控里闪过一个不该出现的人影。" oninput="wzSet2('brief', this.value)">${esc(w.brief)}</textarea></label>
+    </section>
+    <section class="ed-sec" style="margin-bottom:6px">
+      <h4>③ 分镜与生成</h4>
+      <div class="ed-grid">
+        <label class="fld"><span>目标镜头数（AI 按这个数量出分镜）</span><select id="wzShots" onchange="wzSet2('shots', +this.value); if (S.wizard) renderWizard()">${shotsOpts}</select></label>
+        <label class="fld"><span>项目目录名（落盘 projects\\&lt;名字&gt;，中文/字母/数字/_/-）</span><input id="wzName" type="text" value="${esc(w.name)}" placeholder="例：ep02_linwan" oninput="wzSet2('name', this.value, true)"></label>
+      </div>
+      <div class="wz-ai ${llmOk ? '' : 'bad'}">${llmText}${llmCfgBtn}</div>
+    </section>`;
+  const foot = `
+    <span class="hint">AI 生成后会进入「编辑分镜」：逐镜改字幕 / 提示词 / 模式 / 时长，确认后点保存才会建集</span>
+    <button class="btn" onclick="wzClose()">取消</button>
+    <button class="btn" onclick="wzManual()">跳过 AI，手动写分镜</button>
+    <button class="btn primary" id="wzGoBtn" ${llmOk ? '' : 'disabled'} onclick="wzGenerate()">✦ AI 生成分镜 →</button>`;
+  return {body, foot};
+}
+function wzSet2(key, val, touched){
+  const w = S.wizard; if (!w) return;
+  w[key] = val;
+  if (touched) w.nameTouched = true;
+}
+function renderWizard(){
+  const w = S.wizard; if (!w) return;
+  if (w.phase === 'running'){
+    openModal(`<div class="backdrop"><div class="modal editor" style="width:min(640px,100%);height:auto">
+      <div class="m-head"><h2>AI 正在写分镜<span class="sub">${esc(w.series)} · 第 ${w.episode_no} 集 · ${w.shots} 镜</span></h2></div>
+      <div class="m-body">
+        <div class="wz-run">
+          <div class="big-spin"></div>
+          <div class="t">大模型正在构思剧情与分镜…</div>
+          <div class="sub">${esc((w.llm && w.llm.model) || '模型')} · ${w.shots} 镜通常几分钟内出稿（取决于模型速度，本地大模型可能较慢）<br>可以切到别的窗口，弹窗会一直等它写完</div>
+          <div class="wz-timer" id="wzTimer">00:00</div>
+          <div class="wz-log" id="wzLog">已提交任务，等待模型加载…</div>
+        </div>
+      </div>
+      <div class="m-foot"><span class="hint">生成完成会自动进入「编辑分镜」，可逐镜修改</span></div>
+    </div></div>`);
+    return;
+  }
+  const {body, foot} = wzRenderForm();
+  openModal(`<div class="backdrop"><div class="modal editor" style="width:min(860px,100%);height:auto;max-height:100%">
+    <div class="m-head">
+      <h2>新建剧集<span class="sub">选故事 → 说清这集要演什么 → AI 写分镜 → 你改细节 → 保存</span></h2>
+      <button class="iconbtn x" onclick="wzClose()">✕</button>
+    </div>
+    <div class="m-body">${body}</div>
+    <div class="m-foot">${foot}</div>
+  </div></div>`);
+}
+function wzValidate(){
+  const w = S.wizard; wzSync();
+  if (!w.series){ toast(w.mode === 'new' ? '请填写故事名' : '请选择故事', 'err'); const el = $('#wzSeriesName'); el && el.focus(); return false; }
+  if (!/^[A-Za-z0-9_\-\u4e00-\u9fa5]{1,40}$/.test(w.name)){ toast('请填写项目目录名（中文 / 字母 / 数字 / _ / -）', 'err'); const el = $('#wzName'); el && el.focus(); return false; }
+  if (S.projects.some(p => p.rel === 'projects/' + w.name)){ toast(`已存在同名剧集 projects/${w.name}，换个目录名`, 'err'); const el = $('#wzName'); el && el.focus(); return false; }
+  return true;
+}
+async function wzManual(){
+  const w = S.wizard; if (!w || !wzValidate()) return;
+  let chars;
+  if (w.mode === 'existing' && w.inheritInfo){
+    chars = w.inheritInfo.chars.map(c => ({id: c.id, name: c.name, look: c.look, role: c.role || '', views: Object.assign({}, c.views), voice_ref: c.voice_ref || ''}));
+  } else {
+    chars = [{id: 'c1', name: '', look: '', role: '', views: {}, voice_ref: ''}];
+  }
+  const first = blankShot('s01');
+  first.characters = chars.map(c => c.id);
+  const ep = {
+    title: `${w.series} · 第${w.episode_no}集${w.episode_title ? ' ' + w.episode_title : ''}`,
+    series: w.series, episode_no: w.episode_no, episode_title: w.episode_title,
+    story: {premise: w.premise, style: w.style},
+    format: {width: 768, height: 1344, fps: 24, out_width: 1080, out_height: 1920},
+    characters: chars, shots: [first],
+  };
+  const inheritFrom = (w.mode === 'existing' && w.inheritFrom) ? w.inheritFrom : '';
+  S.wizard = null; clearTimeout(S._wizardTimer);
+  S.editor = {isNew: true, p: 'projects/' + w.name, inheritFrom, data: ep, busyChar: {}};
+  renderEditor();
+}
+async function wzGenerate(){
+  const w = S.wizard; if (!w || !wzValidate()) return;
+  const payload = {p: 'projects/' + w.name, action: 'storyboard', series: w.series, premise: w.premise, style: w.style,
+                   episode_no: w.episode_no, episode_title: w.episode_title, brief: w.brief, shots: w.shots,
+                   inherit_from: (w.mode === 'existing' && w.inheritFrom) ? w.inheritFrom : ''};
+  const btn = $('#wzGoBtn'); if (btn){ btn.disabled = true; btn.textContent = '提交中…'; }
+  try{
+    const j = await jpost('/api/action', payload);
+    w.phase = 'running'; w.jobId = j.job_id; w.t0 = Date.now(); w.err = '';
+    renderWizard();
+    wzPoll(j.job_id, w.name);
+  } catch(e){
+    toast(e.message, 'err');
+    if (btn){ btn.disabled = false; btn.textContent = '✦ AI 生成分镜 →'; }
+  }
+}
+async function wzPoll(jid, name){
+  const w = S.wizard; if (!w || w.jobId !== jid) return;
+  let finished = false;
+  try{
+    const j = await jget('/api/job?p=' + encodeURIComponent('projects/' + name));
+    const job = (j.latest && j.latest.id === jid) ? j.latest : ((j.running && j.running.id === jid) ? j.running : null);
+    const tEl = $('#wzTimer'); if (tEl) tEl.textContent = fmtDur((Date.now() - w.t0) / 1000);
+    const logEl = $('#wzLog');
+    if (job && job.log){
+      const lines = job.log.filter(x => x && !x.startsWith('$ '));
+      if (logEl && lines.length) logEl.textContent = lines.slice(-2).join('\n');
+    }
+    if (job && !job.running){
+      finished = true;
+      if (job.exit_code === 0){
+        const res = await jget('/api/storyboard_result?job=' + encodeURIComponent(jid));
+        if (S.wizard !== w) return;
+        if (res.ok && res.episode){
+          const inheritFrom = (w.mode === 'existing' && w.inheritFrom) ? w.inheritFrom : '';
+          S.wizard = null;
+          S.editor = {isNew: true, p: 'projects/' + name, inheritFrom, data: res.episode, busyChar: {}, aiFilled: true};
+          renderEditor();
+          toast(`AI 已生成 ${res.episode.shots.length} 镜（${(res.meta && res.meta.total_seconds) || '?'} 秒），逐镜改好再点保存`, 'ok');
+          return;
+        }
+        w.err = (res && res.error) || '读取 AI 结果失败'; w.phase = 'form'; renderWizard(); return;
+      }
+      w.err = 'AI 生成失败，可重试或改用手动写分镜'; w.errLog = (job.log || []).slice(-3).join('\n'); w.phase = 'form'; renderWizard(); return;
+    }
+  } catch(e){ /* 瞬时错误继续轮询 */ }
+  if (!finished && S.wizard === w) S._wizardTimer = setTimeout(() => wzPoll(jid, name), 2000);
+}
+async function openEditCurrent(opts){
+  if (!S.p){ toast('还没有选中的剧集', 'err'); return; }
+  if (jobRunning()){ toast('有任务在跑，等结束再编辑', 'err'); return; }
+  try{
+    const j = await jget('/api/raw?p=' + encodeURIComponent(S.p));
+    S.editor = {isNew: false, p: S.p, data: j.episode, busyChar: {}};
+    renderEditor(opts && opts.focusChar, opts && opts.focusShot);
+  } catch(e){ toast(e.message, 'err'); }
+}
+function edClose(){
+  if (S.wizard){ wzClose(); return; }
+  const ed = S.editor;
+  if (ed && ed.snap !== undefined && JSON.stringify(ed.data) !== ed.snap){
+    confirmMini({title: '有修改还没保存', msg: '关闭后，你刚才对角色或分镜的修改会丢失。', ok: '放弃修改', onOk: () => { closeModal(); }});
+    return;
+  }
+  closeModal();
+}
+function edMarkDirty(){
+  const ed = S.editor; if (!ed) return;
+  const b = $('#edSaveBtn'); if (!b || ed.snap === undefined) return;
+  const dirty = JSON.stringify(ed.data) !== ed.snap;
+  b.textContent = dirty ? '保存修改 ●' : '保存';
+  const hint = $('#edHint');
+  if (hint && !jobRunning()) hint.textContent = dirty ? '有修改还没保存，改完记得点「保存修改」' : '保存后会写回剧集文件，页面数据立即刷新';
+}
+function edSet(path, val){
+  if (!S.editor) return;
+  const keys = path.split('.'); let o = S.editor.data;
+  for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]];
+  o[keys[keys.length - 1]] = val;
+  edMarkDirty();
+}
+function edModeChange(i, val){
+  edSet('shots.' + i + '.mode', val);
+  const kf = document.getElementById('edKf' + i);
+  if (kf) kf.style.display = (val === 'A') ? '' : 'none';
+}
+function edToggleChar(si, cid, on){
+  const sh = S.editor.data.shots[si];
+  const arr = sh.characters || (sh.characters = []);
+  const idx = arr.indexOf(cid);
+  if (on && idx < 0) arr.push(cid);
+  if (!on && idx >= 0) arr.splice(idx, 1);
+  const warn = document.getElementById('edCharWarn' + si);
+  if (warn) warn.style.display = (!arr.length && sh.mode !== 'C') ? '' : 'none';
+  edMarkDirty();
+}
+function edAddChar(){
+  if (S.editor.isNew && S.editor.p) { /* 已存盘后保持 */ }
+  S.editor.data.characters.push({id: nextCharId(S.editor.data.characters), name: '', look: '', views: {}, voice_ref: ''});
+  renderEditor();
+}
+function edRemoveChar(i){
+  const c = S.editor.data.characters[i];
+  confirmMini({title: '删除角色', msg: `删除角色「${c.name || c.id}」？（已生成的镜头不受影响）`, ok: '删除', onOk: () => {
+    const cid = c.id;
+    S.editor.data.characters.splice(i, 1);
+    S.editor.data.shots.forEach(s => { s.characters = (s.characters || []).filter(x => x !== cid); });
+    renderEditor();
+  }});
+}
+function edAddShot(){
+  const sh = blankShot(nextShotId(S.editor.data.shots));
+  const firstChar = (S.editor.data.characters[0] || {}).id;
+  if (firstChar) sh.characters = [firstChar];
+  S.editor.data.shots.push(sh);
+  renderEditor();
+}
+function edRemoveShot(i){
+  const sh = S.editor.data.shots[i];
+  confirmMini({title: '删除镜头', msg: `删除镜头 ${sh.id}${sh.takes && sh.takes.length ? `（已有 ${sh.takes.length} 版生成记录也会从清单移除，视频文件仍保留在磁盘）` : ''}？`, ok: '删除', onOk: () => {
+    S.editor.data.shots.splice(i, 1);
+    renderEditor();
+  }});
+}
+function edAddClause(i){
+  const sh = S.editor.data.shots[i];
+  if ((sh.video_prompt || '').includes('无字幕')){ toast('提示词里已经有该约束了'); return; }
+  sh.video_prompt = ((sh.video_prompt || '').trim().replace(/[。.]?$/, '。')) + CLAUSE;
+  const el = document.getElementById('edVp' + i); if (el) el.value = sh.video_prompt;
+  toast('已补上「无字幕 / 无文字 / 无水印」约束', 'ok');
+}
+
+function renderEditor(focusChar, focusShot){
+  const ed = S.editor; if (!ed){ return; }
+  const d = ed.data;
+  if (ed.snap === undefined) ed.snap = JSON.stringify(d);
+  const ch = d.characters.map((c, i) => `
+    <div class="ed-char" data-charcid="${esc(c.id)}">
+      <div class="ed-char-img">${charImgHTML(c)}</div>
+      <div class="ed-char-info">
+        <div class="row">
+          <span class="chip gold">${esc(c.id)}</span>
+          <input type="text" placeholder="角色名（如：林晚）" value="${esc(c.name)}" oninput="edSet('characters.${i}.name', this.value); edSyncCharName('${esc(c.id)}')">
+        </div>
+        <textarea rows="2" placeholder="外观锁定词：年龄 / 发型 / 脸型 / 服装 / 气质，具体到可复现（如：28岁中国女性林晚，齐肩黑色直发中分，鹅蛋脸，眉眼清冷，米白双排扣风衣配黑色高领）" oninput="edSet('characters.${i}.look', this.value)">${esc(c.look)}</textarea>
+        <div class="ed-char-btns">
+          <button class="btn sm" data-genbtn="${esc(c.id)}" onclick="edGenChar(${i})" title="用 AI（Flux.2）按外观锁定词生成正面半身定妆图（约 4 分钟）">AI 生成定妆图</button>
+          <label class="btn sm ghost upload-label">上传定妆图<input type="file" accept="image/png,image/jpeg,image/webp" onchange="edUploadChar(${i}, this)"></label>
+          <span style="font-size:11.5px;color:var(--faint)">定妆图用于锁脸，建议纯色背景正面半身</span>
+          ${d.characters.length > 1 ? `<button class="btn sm ghost danger" style="margin-left:auto" onclick="edRemoveChar(${i})">删除角色</button>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  const frameOpts = (cur) => {
+    const list = FRAME_OPTS.slice();
+    if (!list.some(f => f[0] === +cur)) list.push([+cur || 124, ((+cur || 124) / 24).toFixed(1) + ' 秒']);
+    return list.map(([n, lab]) => `<option value="${n}" ${+cur === n ? 'selected' : ''}>${lab} · ${n}帧</option>`).join('');
+  };
+  const shots = d.shots.map((s, i) => `
+    <div class="ed-shot" data-shotid="${esc(s.id)}">
+      <div class="ed-shot-head">
+        <span class="sid">${esc(s.id)}</span>
+        <select onchange="edModeChange(${i}, this.value)" title="生成模式">
+          ${['A', 'B', 'C'].map(m => `<option value="${m}" ${s.mode === m ? 'selected' : ''}>${m} · ${MODE_NAME[m]}</option>`).join('')}
+        </select>
+        <select onchange="edSet('shots.${i}.frames', +this.value)" title="镜头时长（24fps）">
+          ${frameOpts(s.frames)}
+        </select>
+        ${s.takes && s.takes.length ? `<span class="chip">已有 ${s.takes.length} 版（改提示词不影响旧版本）</span>` : ''}
+        <span class="grow"></span>
+        ${d.shots.length > 1 ? `<button class="btn xs ghost danger" onclick="edRemoveShot(${i})">删除</button>` : ''}
+      </div>
+      <div class="ed-grid">
+        <label class="fld"><span>字幕（一行，建议 ≤ 14 字）</span><input type="text" value="${esc(s.subtitle)}" placeholder="例：三年前你们拿走的一切，我会亲手拿回来。" oninput="edSet('shots.${i}.subtitle', this.value)"></label>
+        <div class="ed-grid" style="grid-template-columns:1fr 1fr;gap:8px">
+          <label class="fld"><span>景别</span><input type="text" value="${esc(s.shot_size)}" placeholder="近景 / 特写…" oninput="edSet('shots.${i}.shot_size', this.value)"></label>
+          <label class="fld"><span>运镜</span><input type="text" value="${esc(s.camera)}" placeholder="缓慢推近…" oninput="edSet('shots.${i}.camera', this.value)"></label>
+        </div>
+      </div>
+      <div class="fld"><span>出场角色（生成时自动带这些角色的定妆图做参考）</span><div class="char-checks" data-checks="${i}">${d.characters.map(c => {
+        const on = (s.characters || []).includes(c.id);
+        return `<label class="ck ${on ? 'on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onchange="edToggleChar(${i}, '${esc(c.id)}', this.checked); this.parentElement.classList.toggle('on', this.checked)"><span data-chk="${esc(c.id)}">${esc(c.name || c.id)}</span></label>`;
+      }).join('')}</div>
+        <div class="ed-charwarn" id="edCharWarn${i}" style="display:${(!(s.characters || []).length && s.mode !== 'C') ? '' : 'none'}">⚠ 没有勾选出场角色：这一镜生成时不会带任何定妆参考图，人物只会按文字提示词自由发挥。提示词里写了谁，就勾上谁。</div>
+      </div>
+      <div class="fld" id="edKf${i}" style="display:${s.mode === 'A' ? '' : 'none'}">
+        <span>首帧关键帧提示词（模式 A 用；会自动带出场角色的定妆图做参考）</span>
+        <textarea rows="2" placeholder="首帧画面：人物站位 + 场景 + 光线 + 构图，写明衣着与参考图一致…" oninput="edSet('shots.${i}.keyframe_prompt', this.value)">${esc(s.keyframe_prompt)}</textarea>
+      </div>
+      <div class="fld">
+        <span class="fld-head"><span>视频提示词（H3 · 画面 + 动作 + 台词用“中文引号”写原句 + 话音 + 环境音 + 配乐 + 运镜）</span>
+          <button class="linkbtn" type="button" onclick="edAddClause(${i})">＋ 补“无字幕 / 无水印”约束</button></span>
+        <textarea id="edVp${i}" rows="3" placeholder="例：夜晚的高层办公室，落地窗外城市霓虹闪烁。参考图中的林晚站在窗前…她看着镜头，压低声音说：“……”镜头从全景缓慢推近。环境音…，大提琴配乐渐起。画面干净，无字幕、无任何文字、无水印。" oninput="edSet('shots.${i}.video_prompt', this.value)">${esc(s.video_prompt)}</textarea>
+      </div>
+    </div>`).join('');
+
+  const isNew = ed.isNew;
+  const seriesInfo = d.series ? `<span class="chip gold">《${esc(d.series)}》第 ${d.episode_no || 1} 集</span>` : '';
+  openModal(`<div class="backdrop"><div class="modal editor">
+    <div class="m-head">
+      <h2>${isNew ? (ed.aiFilled ? 'AI 分镜草稿 · 可改后保存' : '新建剧集') : '编辑角色 / 分镜'}${seriesInfo}<span class="sub">${isNew ? (ed.aiFilled ? 'AI 已写好剧情与分镜，逐镜改字幕 / 提示词 / 模式 / 时长，保存即建集' : '填写信息后保存；也可以先保存再让 AI 生成定妆图') : '修改角色 / 分镜后记得点保存；已有版本不受影响'}</span></h2>
+      <button class="iconbtn x" onclick="edClose()">✕</button>
+    </div>
+    <div class="m-body">
+      <section class="ed-sec">
+        <h4>基本信息</h4>
+        <div class="ed-grid">
+          <label class="fld"><span>剧名</span><input type="text" id="edTitle" value="${esc(d.title)}" placeholder="例：林晚归来 第 2 集" oninput="edSet('title', this.value)"></label>
+          ${isNew
+            ? `<label class="fld"><span>项目目录名（中文 / 字母 / 数字 / _ / -，保存到 projects\\&lt;名字&gt;）</span><input type="text" id="edName" value="" placeholder="例：ep02_linwan" oninput="edSet('__name', this.value)"></label>`
+            : `<div class="fld"><span>项目目录</span><div class="ro">${esc(ed.p)}</div></div>`}
+        </div>
+      </section>
+
+      <section class="ed-sec">
+        <h4>角色（${d.characters.length}）<span class="hint">先定角色再写分镜；定妆图建议正面半身、纯色背景</span></h4>
+        ${ch}
+        <button class="addbtn" type="button" onclick="edAddChar()">+ 添加角色</button>
+      </section>
+
+      <section class="ed-sec">
+        <h4>分镜表（${d.shots.length} 镜）<span class="hint">A 关键帧驱动 · B 参考驱动 · C 首尾帧衔接（接上一镜尾帧）</span></h4>
+        ${shots}
+        <button class="addbtn" type="button" onclick="edAddShot()">+ 添加镜头</button>
+      </section>
+    </div>
+    <div class="m-foot">
+      <span class="hint" id="edHint"></span>
+      <button class="btn" onclick="edClose()">取消</button>
+      <button class="btn primary" id="edSaveBtn" onclick="edSave(false)">保存</button>
+    </div>
+  </div></div>`);
+  renderEditorBusy();
+  if (isNew) setTimeout(() => { const el = $('#edName'); el && el.focus(); }, 40);
+  if (focusChar || focusShot){
+    setTimeout(() => {
+      const el = focusChar ? document.querySelector(`.ed-char[data-charcid="${focusChar}"]`) : document.querySelector(`.ed-shot[data-shotid="${focusShot}"]`);
+      if (el){ el.scrollIntoView({block: 'center'}); el.style.borderColor = 'var(--gold)'; el.style.boxShadow = '0 0 0 2px #e8b25a33'; setTimeout(() => { el.style.borderColor = ''; el.style.boxShadow = ''; }, 1800); }
+    }, 60);
+  }
+}
+
+function projMedia(rel){
+  const ed = S.editor;
+  let name = '';
+  if (ed && ed.isNew && ed.inheritFrom) name = ed.inheritFrom.split('/')[1] || '';
+  else name = ((ed && ed.p) || S.p || '').split('/')[1] || '';
+  return '/media/' + encodeURIComponent(name) + '/' + String(rel || '').replace(/^\/+/, '');
+}
+function charImgHTML(c){
+  const front = c.views && c.views.front;
+  return front
+    ? `<img src="${media(projMedia(front))}?t=${Date.now()}" onclick="lightbox(this.src)" alt="">`
+    : `<div class="noph">暂无<br>定妆图</div>`;
+}
+function editorCharPreview(cid, rel){
+  const img = document.querySelector(`.ed-char[data-charcid="${cid}"] .ed-char-img`);
+  if (!img) return;
+  img.innerHTML = rel
+    ? `<img src="${media(projMedia(rel))}?t=${Date.now()}" onclick="lightbox(this.src)" alt="">`
+    : `<div class="noph">暂无<br>定妆图</div>`;
+}
+function edSyncCharName(cid){
+  const c = (S.editor.data.characters || []).find(x => x.id === cid);
+  const label = (c && c.name || '').trim() || cid;
+  document.querySelectorAll(`[data-chk="${cid}"]`).forEach(el => { el.textContent = label; });
+}
+function renderEditorBusy(){
+  const ed = S.editor; if (!ed){ return; }
+  const busy = jobRunning();
+  const hint = $('#edHint');
+  if (hint){
+    hint.innerHTML = busy
+      ? `<span class="mini-spin" style="display:inline-block;vertical-align:-2px"></span> 有任务在运行（${esc((S.job.running || {}).label || '')}），结束后才能保存`
+      : '';
+  }
+  const saveBtn = $('#edSaveBtn'); if (saveBtn){ saveBtn.disabled = busy; if (!busy) saveBtn.textContent = '保存'; }
+  (ed.data.characters || []).forEach(c => {
+    const btn = document.querySelector(`[data-genbtn="${c.id}"]`);
+    if (!btn) return;
+    const isBusy = !!ed.busyChar[c.id];
+    btn.disabled = busy || isBusy;
+    btn.innerHTML = isBusy ? '<span class="mini-spin" style="display:inline-block;vertical-align:-2px"></span> 生成中…（约 4 分钟）' : 'AI 生成定妆图';
+  });
+  if (!busy) edMarkDirty();
+}
+
+/* 兜底：某镜没勾出场角色、但提示词里出现了角色名，自动勾上（否则生成不带定妆参考图） */
+function edAutoBindChars(d){
+  const bound = [];
+  (d.shots || []).forEach(s => {
+    if ((s.characters || []).length) return;
+    const text = (s.video_prompt || '') + '\n' + (s.keyframe_prompt || '');
+    const hit = (d.characters || []).filter(c => String(c.name || '').trim() && text.includes(String(c.name).trim()));
+    if (hit.length){
+      s.characters = hit.map(c => c.id);
+      bound.push(`${s.id} → ${hit.map(c => c.name).join('、')}`);
+    }
+  });
+  return bound;
+}
+
+/* 保存（silent=true 用于生成定妆图/上传前的自动保存） */
+async function edSave(silent){
+  const ed = S.editor; if (!ed) return false;
+  const d = ed.data;
+  if (!String(d.title || '').trim()){ toast('请填写剧名', 'err'); const el = $('#edTitle'); el && el.focus(); return false; }
+  let rel = ed.p;
+  if (ed.isNew){
+    const name = (($('#edName') || {}).value || '').trim();
+    if (!/^[A-Za-z0-9_\-\u4e00-\u9fa5]{1,40}$/.test(name)){ toast('请填写项目目录名（中文 / 字母 / 数字 / _ / -）', 'err'); const el = $('#edName'); el && el.focus(); return false; }
+    rel = 'projects/' + name;
+  }
+  if (!d.characters.length){ toast('至少需要 1 个角色', 'err'); return false; }
+  for (let i = 0; i < d.characters.length; i++){
+    if (!String(d.characters[i].name || '').trim()){ toast(`第 ${i + 1} 个角色还没有名字`, 'err'); return false; }
+  }
+  if (!d.shots.length){ toast('至少需要 1 个镜头', 'err'); return false; }
+  const autoBound = edAutoBindChars(d);
+  if (autoBound.length && !silent) toast('已按提示词自动绑定出场角色：' + autoBound.join('；'), 'ok');
+  for (let i = 0; i < d.shots.length; i++){
+    if (!String(d.shots[i].video_prompt || '').trim()){ toast(`镜头 ${d.shots[i].id} 还没有视频提示词`, 'err'); return false; }
+    if (!(d.shots[i].characters || []).length && d.shots[i].mode !== 'C' && /参考图/.test(d.shots[i].video_prompt || '')){
+      toast(`镜头 ${d.shots[i].id} 提示词写了“参考图”，但一个出场角色都没勾——生成时不会带定妆图，请勾上对应角色`, 'err'); return false;
+    }
+  }
+  try{
+    const j = await jpost('/api/project/save', {p: rel, create: ed.isNew, episode: d, inherit_from: (ed.isNew && ed.inheritFrom) || ''});
+    const wasNew = ed.isNew;
+    const hadAI = !!ed.aiFilled;
+    ed.p = rel; ed.isNew = false; ed.data = j.episode; ed.snap = JSON.stringify(ed.data);
+    if (S.p !== rel){ S.p = rel; localStorage.setItem('vm_studio_proj', rel); S.selShot = null; S.selTake = null; S.epHash = ''; }
+    if (!silent){
+      closeModal();
+      toast(wasNew ? (hadAI ? '剧集已创建（AI 分镜已写入，去给角色生成定妆图、然后逐镜生成吧）' : '剧集已创建，开始生成每一个镜头吧') : '分镜已保存', 'ok');
+    } else if (wasNew){
+      renderEditor();  // 新建已落盘：切到"编辑分镜"形态
+    }
+    await refreshAll(true);
+    return true;
+  } catch(e){
+    toast(e.message || '保存失败', 'err');
+    return false;
+  }
+}
+
+/* 生成定妆图（Flux.2） */
+async function edGenChar(i){
+  const ed = S.editor; if (!ed) return;
+  let c = ed.data.characters[i];
+  if (!String(c.name || '').trim()){ toast('先填角色名', 'err'); return; }
+  if (!String(c.look || '').trim()){ toast('先填外观锁定词（look），AI 才能画定妆图', 'err'); return; }
+  const ok = await edSave(true);
+  if (!ok) return;
+  c = S.editor.data.characters[i];
+  const cid = c.id;
+  const prompt = c.look.trim().replace(/[。.]$/, '') + '。角色定妆照，纯色浅灰影棚背景，正面半身，影棚柔光，高清，画面干净，无文字无水印。';
+  try{
+    await jpost('/api/action', {p: S.editor.p, action: 'char_flux2', cid, prompt});
+    S.editor.busyChar[cid] = true;
+    renderEditorBusy();
+    toast('已提交 AI 定妆图（约 4 分钟，可继续编辑其它内容）', 'ok');
+    refreshJob();
+  } catch(e){ toast(e.message, 'err'); }
+}
+
+function edUploadChar(i, input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)){ toast('只支持 png / jpg / webp 图片', 'err'); input.value = ''; return; }
+  if (file.size > 15 * 1024 * 1024){ toast('图片超过 15MB', 'err'); input.value = ''; return; }
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try{
+      const ok = await edSave(true);
+      if (!ok){ input.value = ''; return; }
+      const cid = S.editor.data.characters[i].id;
+      const j = await jpost('/api/upload', {p: S.editor.p, cid, data: fr.result});
+      S.editor.data.characters[i].views = Object.assign({}, S.editor.data.characters[i].views, {front: j.rel});
+      editorCharPreview(cid, j.rel);
+      toast('定妆图已上传', 'ok');
+      refreshEpisode(true).catch(()=>{});
+    } catch(e){ toast(e.message, 'err'); }
+    input.value = '';
+  };
+  fr.readAsDataURL(file);
+}
+
+/* ---------------- 事件 ---------------- */
+function bindEvents(){
+  $('#projSel').addEventListener('change', e => {
+    S.p = e.target.value; localStorage.setItem('vm_studio_proj', S.p);
+    S.selShot = null; S.selTake = null; S.epHash = ''; S.job = {running: null, latest: null}; S._lastJobDone = null;
+    refreshAll(true);
+  });
+  $('#btnNew').addEventListener('click', openNewEditor);
+  $('#btnHelp').addEventListener('click', openHelpModal);
+  $('#btnEdit').addEventListener('click', openEditCurrent);
+  $('#btnRunAll').addEventListener('click', () => {
+    const ep = S.ep; if (!ep) return;
+    const todo = ep.shots.filter(s => s.status === 'planned');
+    if (!todo.length) return;
+    const issues = [];
+    todo.forEach(s => {
+      if (s.mode === 'C') return;
+      const r = shotRefInfo(s);
+      if (!r.chars.length && /参考图/.test(s.video_prompt || '')) issues.push(`${s.id}：提示词写了“参考图”，但没绑定出场角色`);
+      else if (r.chars.length && !r.withFront.length) issues.push(`${s.id}：绑定的角色「${r.chars.map(c => c.name).join('、')}」还没有定妆图`);
+      else if (r.missing.length) issues.push(`${s.id}：「${r.missing.map(c => c.name).join('、')}」还没有定妆图`);
+    });
+    const msg = `将按顺序生成：${todo.map(s => s.id).join('、')}\n\n单卡串行，预计 ${Math.max(1, todo.length * 3)}–${Math.max(2, todo.length * 5)} 分钟；每个镜头完成后会自动抽帧，可随时回来看。`
+      + (issues.length ? `\n\n⚠ 注意，以下镜头可能带不上参考图：\n${issues.join('\n')}\n\n建议先点「取消」去右侧「角色定妆」补好定妆图，否则人物可能长相不对。` : '');
+    confirmBox({title: '生成剩余镜头', ok: issues.length ? '仍然生成' : '开始生成', msg, onOk: () => act({action: 'run'}, '已开始生成：' + todo.map(s => s.id).join('、'))});
+  });
+  $('#btnAssemble').addEventListener('click', () => {
+    const ep = S.ep; if (!ep) return;
+    const allOk = ep.shots.every(s => s.status === 'approved' || s.status === 'final');
+    if (allOk){
+      act({action: 'assemble'}, '开始剪辑成片');
+    } else {
+      const left = ep.shots.filter(s => !(s.status === 'approved' || s.status === 'final')).map(s => s.id);
+      confirmBox({title: '还有镜头未通过', ok: '粗剪预览', msg: `未通过的镜头：${left.join('、')}\n\n这会用每镜最新一版先粗剪预览（不会改变各镜状态），确定吗？`, onOk: () => act({action: 'assemble', allow_drafts: true}, '开始粗剪预览')});
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape'){
+      if (S.llmModal){ llmClose(); return; }
+      const lb = $('#lightbox');
+      if (lb.classList.contains('on')){ lb.classList.remove('on'); return; }
+      const mc = $('#miniConfirm');
+      if (mc){ mc.remove(); return; }
+      if (S.editor) edClose(); else if ($('#modalRoot').innerHTML) closeModal();
+      return;
+    }
+    if (!S.ep || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if ($('#modalRoot').innerHTML) return;
+    const ids = S.ep.shots.map(s => s.id); const i = ids.indexOf(S.selShot);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown'){ e.preventDefault(); selectShot(ids[(i + 1) % ids.length]); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ e.preventDefault(); selectShot(ids[(i - 1 + ids.length) % ids.length]); }
+  });
+}
+
+/* ---------------- 启动 ---------------- */
+(async function boot(){
+  if (IS_FILE){
+    try{
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 1500);
+      const r = await fetch(API + '/api/ping', {signal: ctl.signal});
+      clearTimeout(timer);
+      if (r.ok){ location.replace(API + '/'); return; }
+    } catch(e){ /* 服务没起 */ }
+    $('#fileGate').hidden = false;
+    return;
+  }
+  $('#app').hidden = false;
+  bindEvents();
+  try{ await refreshAll(true); } catch(e){ toast('加载失败：' + e.message, 'err'); }
+  let h = location.hash.replace('#', '');
+  try { h = decodeURIComponent(h); } catch (e) { /* 非法编码按原文处理 */ }
+  const pm = h.match(/^proj:([^/]+)(?:\/(edit))?$/);
+  if (pm){
+    const rel = 'projects/' + pm[1];
+    if (S.projects.find(p => p.rel === rel)){
+      S.p = rel; localStorage.setItem('vm_studio_proj', rel); S.selShot = null; S.selTake = null; S.epHash = '';
+      await refreshAll(true);
+      if (pm[2] === 'edit') openEditCurrent();
+    }
+  } else if (h === 'new' || h === 'newstory'){ openNewEditor().then(() => { if (h === 'newstory' && S.wizard) wzMode('new'); }); }
+  else if (h === 'llm'){ await refreshLlm(); openLlmModal(); }
+  else if (h === 'help'){ openHelpModal(); }
+  else if (h === 'edit') openEditCurrent();
+  refreshServer();
+  refreshLlm();
+  setInterval(async () => { try{ await refreshEpisode(); await refreshJob(); } catch(e){} }, 2000);
+  setInterval(refreshServer, 6000);
+  setInterval(refreshLlm, 20000);
+  setInterval(() => loadProjects().catch(()=>{}), 15000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# 运行环境与缓存
+__pycache__/
+*.pyc
+tmp/
+*.log
+
+# 本地二进制（ffmpeg 超过 GitHub 100MB 单文件上限，需另装）
+pipeline/bin/
+
+# 密钥与本机配置（勿入库）
+pipeline/cleanup_token.txt
+pipeline/llm_config.json
+
+# 作品与生成素材（体积大，属产出数据，不进代码仓）
+projects/
+docs/
