@@ -882,7 +882,7 @@ function renderCharPanel(){
         <div class="used">出场：${used.length ? used.map(esc).join('、') : '未被任何镜头引用'}</div>
         <div class="acts">
           <label class="btn xs ghost upload-label ${busy ? 'disabled' : ''}" title="${front ? '上传新图替换当前定妆图' : '上传正面半身定妆照'}">${front ? '更换定妆图' : '上传定妆图'}<input type="file" accept="image/png,image/jpeg,image/webp" onchange="charUpload('${esc(c.id)}', this)"></label>
-          <button class="btn xs" ${busy ? 'disabled' : ''} title="用 AI（Flux.2）按外观锁定词重新画一张定妆图（约 4 分钟）" onclick="charGen('${esc(c.id)}')">${genBusy ? '<span class="mini-spin"></span>生成中…' : 'AI 重画定妆图'}</button>
+          <button class="btn xs" ${busy ? 'disabled' : ''} title="${front ? '以当前定妆图为参考图（锁脸），按外观锁定词换服装/造型重画（约 4 分钟）' : '用 AI（Flux.2）按外观锁定词画一张定妆图（约 4 分钟）'}" onclick="charGen('${esc(c.id)}')">${genBusy ? '<span class="mini-spin"></span>生成中…' : (front ? 'AI 按参考图换装' : 'AI 画定妆图')}</button>
           <button class="btn xs ghost" title="修改角色名 / 外观锁定词 / 分镜" onclick="openEditCurrent({focusChar:'${esc(c.id)}'})">编辑外观词</button>
         </div>
       </div>
@@ -911,15 +911,28 @@ function charUpload(cid, input){
   fr.readAsDataURL(file);
 }
 
+/* 定妆图提示词：没有定妆图时纯文生图；已有定妆图时把它当参考图（Flux.2 ReferenceLatent）锁脸换装 */
+const CHAR_STYLE_TAIL = '角色定妆照，纯色浅灰影棚背景，正面半身，影棚柔光，高清，画面干净，无文字无水印。';
+function charPlainPrompt(look){
+  return look.trim().replace(/[。.]$/, '') + '。' + CHAR_STYLE_TAIL;
+}
+function charRefPrompt(look){
+  return '参考图就是同一角色的定妆照：严格保留参考图中人物的五官、脸型、肤色、发型与体型，不要换脸、不要改变长相；只把服装、配饰与整体造型换成为：'
+    + look.trim().replace(/[。.]$/, '') + '。' + CHAR_STYLE_TAIL;
+}
+
 function charGen(cid){
   const ep = S.ep; if (!ep) return;
   const c = (ep.characters || []).find(x => x.id === cid); if (!c) return;
   if (jobRunning()){ toast('有任务在跑，等结束再生成定妆图', 'err'); return; }
   if (!String(c.name || '').trim()){ toast('这个角色还没有名字', 'err'); return; }
   if (!String(c.look || '').trim()){ toast('先在「编辑外观词」里填外观锁定词，AI 才能画定妆图', 'err'); return; }
-  confirmBox({title: '重新生成定妆图', ok: '开始生成', msg: `用 AI 按外观锁定词重新画一张「${c.name}」的定妆图（约 4 分钟）。\n\n当前定妆图会被新图覆盖；生成完成后相关镜头需要重出才会用到新图。`, onOk: () => {
-    const prompt = c.look.trim().replace(/[。.]$/, '') + '。角色定妆照，纯色浅灰影棚背景，正面半身，影棚柔光，高清，画面干净，无文字无水印。';
-    act({action: 'char_flux2', cid, prompt}, `已提交「${c.name}」定妆图生成（约 4 分钟），可继续做别的`);
+  const hasRef = !!(c.views && c.views.front);
+  confirmBox({title: hasRef ? '按参考图换装重生成' : '重新生成定妆图', ok: '开始生成', msg: hasRef
+    ? `用 AI 以「${c.name}」当前定妆图作为参考图（锁住这张脸），只按外观锁定词换服装/造型，重画一张定妆图（约 4 分钟）。\n\n当前定妆图会被新图覆盖；生成完成后相关镜头需要重出才会用到新图。`
+    : `用 AI 按外观锁定词重新画一张「${c.name}」的定妆图（约 4 分钟）。\n\n当前定妆图会被新图覆盖；生成完成后相关镜头需要重出才会用到新图。`, onOk: () => {
+    const prompt = hasRef ? charRefPrompt(c.look) : charPlainPrompt(c.look);
+    act({action: 'char_flux2', cid, prompt, use_ref: hasRef}, `已提交「${c.name}」定妆图生成（约 4 分钟），可继续做别的`);
   }});
 }
 
@@ -1074,6 +1087,7 @@ function llmRenderPill(){
 async function refreshLlm(){
   try{ S.llm = await jget('/api/llm'); }
   catch(e){ S.llm = {ok: false, configured: false, error: e.message}; }
+  if (S.wizard) S.wizard.llm = S.llm;
   llmRenderPill();
   return S.llm;
 }
@@ -1094,7 +1108,7 @@ function openLlmModal(){
   };
   renderLlmModal();
   // 打开时刷新一次真实状态（拿最新的 has_key / 当前模型）
-  jget('/api/llm').then(st => { S.llm = st; llmRenderPill(); if (S.llmModal && !S.llmModal._touched){ S.llmModal.hasKey = !!st.has_key; renderLlmModal(); } }).catch(()=>{});
+  jget('/api/llm').then(st => { S.llm = st; if (S.wizard) S.wizard.llm = st; llmRenderPill(); if (S.llmModal && !S.llmModal._touched){ S.llmModal.hasKey = !!st.has_key; renderLlmModal(); } }).catch(()=>{});
 }
 function llmClose(){
   S.llmModal = null;
@@ -1177,7 +1191,7 @@ async function llmSave(){
     if (m.key !== '') body.key = m.key;        // 留空 = 不传 key，服务端保留已保存的 Key
     const r = await jpost('/api/llm/config', body);
     m.saving = false;
-    S.llm = r; llmRenderPill();
+    S.llm = r; llmRenderPill(); if (S.wizard) S.wizard.llm = r;
     if (!r.ok){
       m.note = '已保存到 llm_config.json，但测试连接没通过：';
       m.err = r.error || '未知错误';
@@ -1625,7 +1639,7 @@ function renderEditor(focusChar, focusShot){
         </div>
         <textarea rows="2" placeholder="外观锁定词：年龄 / 发型 / 脸型 / 服装 / 气质，具体到可复现（如：28岁中国女性林晚，齐肩黑色直发中分，鹅蛋脸，眉眼清冷，米白双排扣风衣配黑色高领）" oninput="edSet('characters.${i}.look', this.value)">${esc(c.look)}</textarea>
         <div class="ed-char-btns">
-          <button class="btn sm" data-genbtn="${esc(c.id)}" onclick="edGenChar(${i})" title="用 AI（Flux.2）按外观锁定词生成正面半身定妆图（约 4 分钟）">AI 生成定妆图</button>
+          <button class="btn sm" data-genbtn="${esc(c.id)}" onclick="edGenChar(${i})" title="用 AI（Flux.2）生成正面半身定妆图（约 4 分钟）：还没有定妆图时按外观锁定词画；已有定妆图时以它为参考图锁脸、只换服装造型">${(c.views && c.views.front) ? 'AI 按参考图换装' : 'AI 生成定妆图'}</button>
           <label class="btn sm ghost upload-label">上传定妆图<input type="file" accept="image/png,image/jpeg,image/webp" onchange="edUploadChar(${i}, this)"></label>
           <span style="font-size:11.5px;color:var(--faint)">定妆图用于锁脸，建议纯色背景正面半身</span>
           ${d.characters.length > 1 ? `<button class="btn sm ghost danger" style="margin-left:auto" onclick="edRemoveChar(${i})">删除角色</button>` : ''}
@@ -1762,7 +1776,7 @@ function renderEditorBusy(){
     if (!btn) return;
     const isBusy = !!ed.busyChar[c.id];
     btn.disabled = busy || isBusy;
-    btn.innerHTML = isBusy ? '<span class="mini-spin" style="display:inline-block;vertical-align:-2px"></span> 生成中…（约 4 分钟）' : 'AI 生成定妆图';
+    btn.innerHTML = isBusy ? '<span class="mini-spin" style="display:inline-block;vertical-align:-2px"></span> 生成中…（约 4 分钟）' : ((c.views && c.views.front) ? 'AI 按参考图换装' : 'AI 生成定妆图');
   });
   if (!busy) edMarkDirty();
 }
@@ -1836,12 +1850,13 @@ async function edGenChar(i){
   if (!ok) return;
   c = S.editor.data.characters[i];
   const cid = c.id;
-  const prompt = c.look.trim().replace(/[。.]$/, '') + '。角色定妆照，纯色浅灰影棚背景，正面半身，影棚柔光，高清，画面干净，无文字无水印。';
+  const hasRef = !!(c.views && c.views.front);
+  const prompt = hasRef ? charRefPrompt(c.look) : charPlainPrompt(c.look);
   try{
-    await jpost('/api/action', {p: S.editor.p, action: 'char_flux2', cid, prompt});
+    await jpost('/api/action', {p: S.editor.p, action: 'char_flux2', cid, prompt, use_ref: hasRef});
     S.editor.busyChar[cid] = true;
     renderEditorBusy();
-    toast('已提交 AI 定妆图（约 4 分钟，可继续编辑其它内容）', 'ok');
+    toast(hasRef ? '已提交 AI 换装定妆图（以当前定妆图锁脸，约 4 分钟）' : '已提交 AI 定妆图（约 4 分钟，可继续编辑其它内容）', 'ok');
     refreshJob();
   } catch(e){ toast(e.message, 'err'); }
 }

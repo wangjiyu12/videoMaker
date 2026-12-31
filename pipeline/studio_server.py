@@ -681,9 +681,23 @@ class Handler(BaseHTTPRequestHandler):
             out_abs = os.path.join(pdir, rel_media)
             args = ["flux2", "--prompt", prompt, "--width", "768", "--height", "1344", "--seed", "42",
                     "--out", out_abs, "--prefix", "videoMaker/%s_%s_front" % (name, cid)]
-            jid, err = _start_job(rel, "char_flux2", "生成定妆图 %s" % cid, "comfy.py", args,
+            ref_abs = ""
+            if b.get("use_ref"):
+                # 以角色当前定妆图为参考图（Flux.2 ReferenceLatent）：锁住脸，只按新提示词换服装/造型
+                try:
+                    ep_meta = _read_json(ep_path)
+                except Exception:  # noqa: BLE001
+                    ep_meta = {}
+                ch = next((x for x in (ep_meta.get("characters") or []) if x.get("id") == cid), None)
+                rel_ref = str(((ch or {}).get("views") or {}).get("front") or "")
+                cand = os.path.normpath(os.path.join(pdir, rel_ref)) if rel_ref else ""
+                if cand and cand.startswith(os.path.normpath(pdir) + os.sep) and os.path.isfile(cand):
+                    ref_abs = cand
+                    args += ["--ref", ref_abs]
+            jid, err = _start_job(rel, "char_flux2", ("按参考图换装 %s" if ref_abs else "生成定妆图 %s") % cid,
+                                  "comfy.py", args,
                                   after={"type": "char_front", "cid": cid, "rel": rel_media},
-                                  meta={"cid": cid, "rel": rel_media})
+                                  meta={"cid": cid, "rel": rel_media, "use_ref": bool(ref_abs)})
         else:
             raise ValueError("未知动作: " + action)
         if err:
